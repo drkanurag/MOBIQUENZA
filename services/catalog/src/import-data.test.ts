@@ -9,8 +9,8 @@ test("loads the supplied catalog and keeps all specification references intact",
   const dataset = loadCatalogDataset(dataDirectory);
   const phoneIds = new Set(dataset.phones.map((phone) => phone.phone_id));
 
-  assert.equal(dataset.phones.length, 1318);
-  assert.equal(dataset.specifications.length, 63280);
+  assert.equal(dataset.phones.length, 1330);
+  assert.equal(dataset.specifications.length, 63807);
   assert.equal(dataset.reviewCandidates.length, 275);
   assert.equal(dataset.coverage.length, 22);
   assert.ok(dataset.phones.every((phone) => Number(phone.launch_year) >= 2022));

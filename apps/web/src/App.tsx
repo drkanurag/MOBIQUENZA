@@ -18,6 +18,9 @@ import {
   updateFavorite,
 } from "./api.js";
 import type { Session } from "./api.js";
+import { CompareDialog } from "./CompareDialog.js";
+
+type CompareMeta = Pick<Phone, "slug" | "brand" | "model" | "color" | "photoUrl" | "rearPhotoUrl" | "priceInr" | "releaseYear">;
 
 const latestCatalogYear = Math.max(new Date().getFullYear(), 2026);
 const years = [
@@ -85,6 +88,17 @@ function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [selected, setSelected] = useState<PhoneDetail | null>(null);
+  const [compareItems, setCompareItems] = useState<CompareMeta[]>(() => {
+    try {
+      const raw = window.localStorage.getItem("mobiquenza-compare");
+      const parsed = raw ? (JSON.parse(raw) as CompareMeta[]) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 4) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [catalogTotal, setCatalogTotal] = useState<number | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [authOpen, setAuthOpen] = useState(false);
@@ -95,6 +109,14 @@ function App() {
     document.documentElement.dataset.theme = theme;
     window.localStorage.setItem("mobiquenza-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("mobiquenza-compare", JSON.stringify(compareItems));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [compareItems]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -158,6 +180,9 @@ function App() {
           setPhones(result.items);
           setTotal(result.total);
           setError("");
+          if (!debouncedQuery && brand === "All brands" && year === "All years" && !dateFrom && !dateTo && parsedPriceMin === undefined && parsedPriceMax === undefined && !ramMin && !storageMin && !batteryMin && !refreshRateMin && !network5g && !os && !hasPhoto && !hasRearPhoto) {
+            setCatalogTotal(result.total);
+          }
         }
       })
       .catch((cause: unknown) => {
@@ -318,6 +343,44 @@ function App() {
     }
   }
 
+  function toggleCompare(phone: CompareMeta) {
+    setCompareItems((current) => {
+      if (current.some((item) => item.slug === phone.slug)) {
+        return current.filter((item) => item.slug !== phone.slug);
+      }
+      if (current.length >= 4) {
+        setError("You can compare up to 4 phones at once. Remove one to add another.");
+        return current;
+      }
+      return [...current, {
+        slug: phone.slug,
+        brand: phone.brand,
+        model: phone.model,
+        color: phone.color,
+        photoUrl: phone.photoUrl,
+        rearPhotoUrl: phone.rearPhotoUrl,
+        priceInr: phone.priceInr,
+        releaseYear: phone.releaseYear,
+      }];
+    });
+  }
+
+  function addToCompare(phone: CompareMeta) {
+    setCompareItems((current) => {
+      if (current.some((item) => item.slug === phone.slug) || current.length >= 4) return current;
+      return [...current, {
+        slug: phone.slug,
+        brand: phone.brand,
+        model: phone.model,
+        color: phone.color,
+        photoUrl: phone.photoUrl,
+        rearPhotoUrl: phone.rearPhotoUrl,
+        priceInr: phone.priceInr,
+        releaseYear: phone.releaseYear,
+      }];
+    });
+  }
+
   async function toggleFavorite(slug: string) {
     if (!session) {
       setAuthOpen(true);
@@ -349,6 +412,14 @@ function App() {
           <a href="#accessories">Accessories</a>
         </nav>
         <div className="header-actions">
+          <button
+            type="button"
+            className={`compare-nav-btn ${compareItems.length > 0 ? "has-items" : ""}`}
+            onClick={() => setCompareOpen(true)}
+            aria-label={`Compare phones (${compareItems.length} selected)`}
+          >
+            Compare {compareItems.length > 0 && <span className="compare-count-pill">{compareItems.length}</span>}
+          </button>
           <button
             type="button"
             className="theme-toggle"
@@ -395,7 +466,7 @@ function App() {
               <button type="button" onClick={() => applyQuickPreset("2026")}>2026 Releases</button>
             </div>
             <div className="hero-stats">
-              <div><strong>1,318</strong><span>Catalogued models</span></div>
+              <div><strong>{(catalogTotal ?? 1330).toLocaleString()}</strong><span>Catalogued models</span></div>
               <div><strong>2022–{latestCatalogYear}</strong><span>India releases</span></div>
               <div><strong>{brands.length || "50+"}</strong><span>Brands covered</span></div>
             </div>
@@ -673,8 +744,10 @@ function App() {
                     phone={phone}
                     index={index}
                     saved={favorites.includes(phone.slug)}
+                    compared={compareItems.some((item) => item.slug === phone.slug)}
                     onOpen={() => void openPhone(phone)}
                     onSave={() => void toggleFavorite(phone.slug)}
+                    onCompare={() => toggleCompare(phone)}
                   />
                 ))}
               </div>
@@ -715,12 +788,76 @@ function App() {
         <span>© {new Date().getFullYear()} MOBIQUENZA</span>
       </footer>
 
+      {compareItems.length > 0 && !compareOpen && (
+        <aside className="compare-tray" aria-label="Comparison tray">
+          <div className="compare-tray-items">
+            {compareItems.map((item) => {
+              const thumb = item.rearPhotoUrl || item.photoUrl;
+              return (
+                <div className="compare-tray-chip" key={item.slug}>
+                  {thumb ? (
+                    <img src={thumb} alt="" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="compare-tray-dot">{item.brand.slice(0, 1)}</span>
+                  )}
+                  <span>{item.brand} {item.model}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleCompare(item)}
+                    aria-label={`Remove ${item.brand} ${item.model} from comparison`}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+            {compareItems.length < 4 && (
+              <span className="compare-tray-hint">
+                {compareItems.length === 1 ? "Add 1–3 more phones" : `Up to ${4 - compareItems.length} more`}
+              </span>
+            )}
+          </div>
+          <div className="compare-tray-actions">
+            <button type="button" className="compare-tray-clear" onClick={() => setCompareItems([])}>Clear</button>
+            <button type="button" className="compare-tray-go" onClick={() => setCompareOpen(true)}>
+              Compare ({compareItems.length}) ↗
+            </button>
+          </div>
+        </aside>
+      )}
+
       {selected && (
         <PhoneDialog
           phone={selected}
           saved={favorites.includes(selected.slug)}
+          compared={compareItems.some((item) => item.slug === selected.slug)}
+          compareCount={compareItems.length}
           onClose={() => setSelected(null)}
           onSave={() => void toggleFavorite(selected.slug)}
+          onCompare={() => toggleCompare(selected)}
+          onOpenCompare={() => {
+            setSelected(null);
+            setCompareOpen(true);
+          }}
+        />
+      )}
+      {compareOpen && (
+        <CompareDialog
+          slugs={compareItems.map((item) => item.slug)}
+          favorites={favorites}
+          onRemove={(slug) => setCompareItems((current) => current.filter((item) => item.slug !== slug))}
+          onAdd={(phone) => addToCompare(phone)}
+          onClear={() => setCompareItems([])}
+          onClose={() => setCompareOpen(false)}
+          onOpenPhone={(phone) => {
+            setCompareOpen(false);
+            setSelected(phone);
+          }}
+          onToggleFavorite={(slug) => void toggleFavorite(slug)}
+          formatPrice={formatPrice}
+          formatRevealDate={formatRevealDate}
+          formatSpecLabel={formatSpecLabel}
+          hiddenAttributeKeys={hiddenAttributeKeys}
         />
       )}
       {authOpen && (
@@ -789,12 +926,14 @@ function PhoneVisual({ phone, index, variant, preferredSrc }: {
   );
 }
 
-function PhoneCard({ phone, index, saved, onOpen, onSave }: {
+function PhoneCard({ phone, index, saved, compared, onOpen, onSave, onCompare }: {
   phone: Phone;
   index: number;
   saved: boolean;
+  compared: boolean;
   onOpen: () => void;
   onSave: () => void;
+  onCompare: () => void;
 }) {
   const hasPhoto = Boolean(phone.rearPhotoUrl || phone.photoUrl);
   const hasRearPhoto = Boolean(phone.rearPhotoUrl);
@@ -826,6 +965,15 @@ function PhoneCard({ phone, index, saved, onOpen, onSave }: {
         >
           {saved ? "♥" : "♡"}
         </button>
+        <button
+          type="button"
+          className={`compare-chip-btn ${compared ? "is-selected" : ""}`}
+          onClick={(event) => { event.stopPropagation(); onCompare(); }}
+          aria-pressed={compared}
+          aria-label={compared ? `Remove ${phone.model} from comparison` : `Compare ${phone.model}`}
+        >
+          {compared ? "✓ Comparing" : "+ Compare"}
+        </button>
         <PhoneVisual phone={phone} index={index} variant="card" />
       </div>
       <div className="card-info">
@@ -843,11 +991,15 @@ function PhoneCard({ phone, index, saved, onOpen, onSave }: {
   );
 }
 
-function PhoneDialog({ phone, saved, onClose, onSave }: {
+function PhoneDialog({ phone, saved, compared, compareCount, onClose, onSave, onCompare, onOpenCompare }: {
   phone: PhoneDetail;
   saved: boolean;
+  compared: boolean;
+  compareCount: number;
   onClose: () => void;
   onSave: () => void;
+  onCompare: () => void;
+  onOpenCompare: () => void;
 }) {
   const [phoneLinks, setPhoneLinks] = useState<RetailerLink[]>([]);
   const [accessoryLinks, setAccessoryLinks] = useState<Record<string, RetailerLink[]>>({});
@@ -948,6 +1100,14 @@ function PhoneDialog({ phone, saved, onClose, onSave }: {
               <button type="button" className={`save-detail ${saved ? "is-saved" : ""}`} onClick={onSave}>
                 {saved ? "♥ Saved" : "♡ Save phone"}
               </button>
+              <button type="button" className={`save-detail ${compared ? "is-saved" : ""}`} onClick={onCompare}>
+                {compared ? "✓ In comparison" : "+ Add to compare"}
+              </button>
+              {compareCount >= 2 && (
+                <button type="button" className="save-detail" onClick={onOpenCompare}>
+                  Compare ({compareCount}) ↗
+                </button>
+              )}
               {phone.manufacturerUrl && (
                 <a className="manufacturer-link" href={phone.manufacturerUrl} target="_blank" rel="noreferrer">Official brand page ↗</a>
               )}

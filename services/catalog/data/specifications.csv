@@ -63279,3 +63279,530 @@ IN-PH-01318,ZTE,Nubia Z60 Ultra,Sensors,"In-screen fingerprint sensor , Heart ra
 IN-PH-01318,ZTE,Nubia Z60 Ultra,GPS / Navigation,"GPS (NMEA 0183), L1OF , L2OF , L1OC , L2OC , L5OCM, E1, B1c , B1I , B2a BeiDou receiver",https://www.kaggle.com/datasets/ellimaaac/smart-devices-from-99s-to-today
 IN-PH-01318,ZTE,Nubia Z60 Ultra,Bluetooth profiles,"A2DP , A2DP with aptX codec , A2DP with aptX HD codec , AVRCP , DIP , HFP , HID , HSP , MAP , OPP , PAN",https://www.kaggle.com/datasets/ellimaaac/smart-devices-from-99s-to-today
 IN-PH-01318,ZTE,Nubia Z60 Ultra,Market countries,"Austria , Bahrain , Belarus , Belgium , Bulgaria , Chile , Cyprus , Croatia , Czech Republic , Denmark , Estonia , Finland , France , Germany , Greece , HK , Hungary , India , Indonesia , Iran , Iraq , Ireland , Israel , Italy , Jordan , Kuwait , Latvia , Lebanon , Lithuania , Luxembourg , Malaysia , Mexico , Netherlands , Norway , Philippines , Poland , Portugal , Qatar , Romania , Russia , Saudi Arabia , Serbia , Slovakia , Singapore , Slovenia , Spain , Switzerland , Sweden , Taiwan , Thailand , UK , USA",https://www.kaggle.com/datasets/ellimaaac/smart-devices-from-99s-to-today
+IN-PH-01319,Nothing,Phone (2a) Plus,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,3G bands,HSDPA 800 / 850 / 900 / 1700(AWS) / 1900 / 2100,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,4G bands,"1, 3, 4, 5, 7, 8, 18, 19, 20, 26, 28, 38, 39, 40, 41, 42, 66",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,5G bands,"1, 3, 5, 7, 8, 20, 28, 38, 40, 41, 66, 77, 78 SA/NSA",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Announced,"2024, July 31",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Status,"Available. Released 2024, August 03",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Dimensions,161.7 x 76.3 x 8.5 mm (6.37 x 3.00 x 0.33 in),https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Weight,190 g (6.70 oz),https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Build,"Glass front (Gorilla Glass 5), plastic frame, plastic back",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,SIM,Nano-SIM + Nano-SIM,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Type,"AMOLED, 1B colors, 120Hz, 2160Hz PWM, HDR10+, 700 nits (typ), 1100 nits (HBM), 1300 nits (peak)",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Size,"6.7 inches, 107.5 cm 2 (~87.1% screen-to-body ratio)",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Resolution,"1080 x 2412 pixels, 20:9 ratio (~395 ppi density)",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Protection,Corning Gorilla Glass 5,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,OS,"Android 14, up to 3 major OS updates, Nothing OS 3.0",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Chipset,Mediatek Dimensity 7350 Pro (4 nm),https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,CPU,Octa-core (2x3.0 GHz Cortex-A715 & 6x 2.0 GHz Cortex-A510),https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,GPU,Mali-G610 MC4,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Card slot,No,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Internal,"256GB 8GB RAM, 256GB 12GB RAM",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Dual,"50 MP, f/1.9, 24mm (wide), 1/1.57"", 1.0µm, PDAF, OIS 50 MP, f/2.2, 114˚ (ultrawide), 1/2.76"", 0.64µm",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Features,"LED flash, panorama, HDR",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Video,"4K@30fps, 1080p@60/120fps, gyro-EIS",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Single,"50 MP, f/2.2, (wide), 1/2.76""",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Selfie camera Features,HDR,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Selfie camera Video,4K@30fps,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Loudspeaker,"Yes, with stereo speakers",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,3.5mm jack,No,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6, dual-band, Wi-Fi Direct",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Bluetooth,"5.3, A2DP, LE",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Positioning,"GPS, GALILEO, GLONASS, BDS, QZSS",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,NFC,"Yes, 360˚",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Radio,No,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,USB,"USB Type-C 2.0, OTG",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Sensors,"Fingerprint (under display, optical), accelerometer, gyro, proximity, compass",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Battery Type,5000 mAh,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Charging,"50W wired, 50% in 21 min, 100% in 56 min",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Colors,"Black, Grey",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Models,A142P,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Price,About 300 EUR,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Performance,"AnTuTu: 620762 (v9), 774023 (v10) GeekBench: 2234 (v5), 2648 (v6) 3DMark: 1377 (Wild Life Extreme)",https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Display,1097 nits max brightness (measured),https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Our Tests Loudspeaker,-26.6 LUFS (Good),https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01319,Nothing,Phone (2a) Plus,Battery,Active use score 16:34h,https://www.gsmarena.com/nothing_phone_(2a)_plus-13243.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Technology,GSM / CDMA / HSPA / EVDO / LTE / 5G,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,3G bands,HSDPA 850 / 900 / 1700(AWS) / 1900 / 2100,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,4G bands,"1, 2, 3, 4, 5, 7, 8, 12, 13, 17, 18, 19, 20, 25, 26, 28, 38, 39, 40, 41, 66",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,5G bands,"1, 2, 3, 5, 7, 8, 12, 20, 25, 26, 28, 38, 40, 41, 66, 77, 78, 79 SA/NSA/Sub6",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Announced,"2025, December 02. Released 2025, December 12",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Status,Discontinued,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Dimensions,Unfolded: 159.2 x 214.1 x 3.9-4.2 mm Folded: 159.2 x 75 x 12.9 mm,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Weight,309 g (10.90 oz),https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Build,"Glass front (Gorilla Glass Victus Ceramic 2) (folded), plastic front (unfolded), ceramic-glass fiber-reinforced polymer back, aluminum frame, titanium hinge housing",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,SIM,· Nano-SIM + Nano-SIM + eSIM + eSIM (max 2 at a time) · Nano-SIM + Nano-SIM + multiple eSIM (max 2 at a time) · Nano-SIM + Nano-SIM,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Type,"Tri-foldable Dynamic LTPO AMOLED 2X, 120Hz, HDR, 1600 nits (peak)",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Size,"10.0 inches, 305.4 cm 2 (~89.6% screen-to-body ratio)",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Resolution,"1584 x 2160 pixels, 4:3 ratio (~269 ppi density)",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,OS,"Android 16, One UI 8.5",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Chipset,Qualcomm SM8750-AC Snapdragon 8 Elite (3 nm),https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,CPU,Octa-core (2x4.47 GHz Oryon V2 Phoenix L + 6x3.53 GHz Oryon V2 Phoenix M),https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,GPU,Adreno 830 (1200 MHz),https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Card slot,No,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Internal,"512GB 16GB RAM, 1TB 16GB RAM",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Triple,"200 MP, f/1.7, 24mm (wide), 1/1.3"", 0.6µm, multi-directional PDAF, OIS 10 MP, f/2.4, 67mm (telephoto), 1/3.94"", 1.0µm, PDAF, OIS, 3x optical zoom 12 MP, f/2.2, 13mm, 120˚ (ultrawide), 1/2.55"", 1.4µm, dual pixel PDAF",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Features,"LED flash, HDR, panorama",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Video,"8K@30fps, 4K@60fps, 1080p@60/120/240fps (gyro-EIS), 10-bit HDR, HDR10+",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Single,"10 MP, f/2.2, 18mm (ultrawide), 1/3.0"", 1.12µm Cover camera: 10 MP, f/2.2, 24mm (wide), 1/3.0"", 1.12µm",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Selfie camera Features,HDR,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Selfie camera Video,"4K@30/60fps, 1080p@30/60fps, gyro-EIS",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Loudspeaker,"Yes, with stereo speakers",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,3.5mm jack,No,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6e/7, tri-band, Wi-Fi Direct",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Bluetooth,"5.4, A2DP, LE, aptX HD, ASHA",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Positioning,"GPS, GALILEO, GLONASS, BDS, QZSS",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,NFC,Yes,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Radio,No,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,USB,USB Type-C 3.2,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Sensors,"Fingerprint (side-mounted), accelerometer, gyro, proximity, compass, barometer",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Battery Type,Li-Ion 5600 mAh,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Charging,"45W wired, QC2.0, 50% in 30 min 15W wireless 4.5W reverse wireless",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Colors,Crafted Black,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Models,"SM-F968B, SM-F968B/DS, SM-D639B, SM-D639B/DS, SM-D639U, SM-D639U1, SM-D639N, SM-D6390",https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,SAR EU,1.18 W/kg (head) 1.49 W/kg (body),https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01320,Samsung,Galaxy Z TriFold,Price,About 2900 EUR,https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php
+IN-PH-01321,Samsung,Galaxy F08,Technology,GSM / HSPA / LTE,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,3G bands,HSDPA 850 / 900 / 2100,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,4G bands,"1, 3, 5, 7, 8, 20, 28, 38, 40, 41",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Speed,"HSPA, LTE",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Announced,"2026, October 01",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Status,"Available. Released 2026, October 08",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Dimensions,167.4 x 77.4 x 8 mm (6.59 x 3.05 x 0.31 in),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Weight,197 g (6.95 oz),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Build,"Glass front, plastic back, plastic frame",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,SIM,Nano-SIM + Nano-SIM,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Type,"PLS LCD, 90Hz",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Size,"6.7 inches, 108.4 cm 2 (~83.6% screen-to-body ratio)",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Resolution,"720 x 1600 pixels, 20:9 ratio (~262 ppi density)",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,OS,"Android 17, up to 6 major OS updates, One UI 9",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Chipset,Mediatek Helio G99+ (6 nm),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,CPU,Octa-core (2x2.2 GHz Cortex-A76 & 6x2.0 GHz Cortex-A55),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,GPU,Mali-G57 MC2,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Card slot,microSDXC (dedicated slot),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Internal,64GB 4GB RAM,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Dual,"50 MP, f/1.8, (wide), 1/2.76"", 0.64µm, PDAF Auxiliary lens",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Features,LED flash,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Video,1080p@30/60fps,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Single,"8 MP, f/2.0, (wide), 1/4.0"", 1.12µm",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Selfie camera Video,Yes,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Loudspeaker,Yes,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,3.5mm jack,Yes,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,WLAN,"Wi-Fi 802.11 a/b/g/n/ac, dual-band, Wi-Fi Direct",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Bluetooth,"5.3, A2DP, LE",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Positioning,"GPS, GLONASS, GALILEO, BDS",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,NFC,No,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Radio,FM radio,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,USB,USB Type-C 2.0,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Sensors,"Fingerprint (side-mounted), accelerometer, proximity",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Battery Type,6000 mAh,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Charging,25W wired,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Colors,Blue,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Models,"SM-E085F, SM-E085F/DS",https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,SAR,0.62 W/kg (head),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,SAR EU,0.75 W/kg (head) 1.29 W/kg (body),https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01321,Samsung,Galaxy F08,Price,About 160 EUR,https://www.gsmarena.com/samsung_galaxy_f08-14988.php
+IN-PH-01322,Samsung,Galaxy A07s,Technology,GSM / HSPA / LTE,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,3G bands,HSDPA 850 / 900 / 2100,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,4G bands,"1, 3, 5, 7, 8, 20, 28, 38, 40, 41",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Speed,"HSPA, LTE",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Announced,"2026, September 07",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Status,"Available. Released 2026, September 07",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Dimensions,167.4 x 77.4 x 7.6 mm (6.59 x 3.05 x 0.30 in),https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Weight,188 g (6.63 oz),https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Build,"Glass front, plastic back, plastic frame",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,SIM,Nano-SIM + Nano-SIM,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Type,"PLS LCD, 90Hz",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Size,"6.7 inches, 108.4 cm 2 (~83.6% screen-to-body ratio)",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Resolution,"720 x 1600 pixels, 20:9 ratio (~262 ppi density)",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,OS,"Android 16, up to 6 major OS updates, One UI",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Chipset,Mediatek Helio G99+ (6 nm),https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,CPU,Octa-core (2x2.2 GHz Cortex-A76 & 6x2.0 GHz Cortex-A55),https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,GPU,Mali-G57 MC2,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Card slot,microSDXC (dedicated slot),https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Internal,"64GB 4GB RAM, 128GB 4GB RAM, 128GB 6GB RAM",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Dual,"50 MP, f/1.8, (wide), 1/2.76"", 0.64µm, PDAF Auxiliary lens",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Features,LED flash,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Video,1080p@30/60fps,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Single,"8 MP, f/2.0, (wide), 1/4.0"", 1.12µm",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Selfie camera Video,Yes,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Loudspeaker,Yes,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,3.5mm jack,Yes,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,WLAN,"Wi-Fi 802.11 a/b/g/n/ac, dual-band, Wi-Fi Direct",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Bluetooth,"5.3, A2DP, LE",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Positioning,"GPS, GLONASS, GALILEO, BDS",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,NFC,No,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Radio,FM radio,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,USB,USB Type-C 2.0,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Sensors,"Fingerprint (side-mounted), accelerometer, proximity",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Battery Type,5000 mAh,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Charging,25W wired,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Colors,"Gray, Light Violet, Dark Green",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Models,"SM-A077F, SM-A077F/DS, SM-A077M, SM-A077M/DS",https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,SAR EU,0.26 W/kg (head) 0.99 W/kg (body),https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01322,Samsung,Galaxy A07s,Price,About 140 EUR,https://www.gsmarena.com/samsung_galaxy_a07s-14930.php
+IN-PH-01323,OnePlus,16,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,3G bands,HSDPA 800 / 850 / 900 / 1700(AWS) / 1900 / 2100,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,4G bands,"1, 2, 3, 4, 5, 7, 8, 18, 19, 25, 26, 28, 32, 34, 38, 39, 40, 41, 42, 43, 48, 66",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,5G bands,"1, 2, 3, 5, 7, 8, 18, 25, 26, 28, 34, 38, 39, 40, 41, 48, 66, 75, 77, 78, 79, 80, 81, 83, 84, 89, 91, 92, 93, 94, 95, 98 SA/NSA/Sub6",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Announced,"2026, October 12",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Status,"Available. Released 2026, October 31",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Dimensions,161.4 x 76.7 x 8.5 mm (6.35 x 3.02 x 0.33 in),https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Weight,217 g or 220 g (7.65 oz),https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Build,"Glass front (Crystal Shield Glass), aluminum frame, glass back (Crystal Shield Glass) or glass-fiber reinforced plastic back",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,SIM,· Nano-SIM + Nano-SIM + eSIM (max 2 at a time) · Nano-SIM + Nano-SIM,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Type,"LTPO AMOLED, 1B colors, 185Hz, 3840Hz PWM, Dolby Vision, HDR10+, HDR Vivid, 1000 nits, 2000 nits (HBM)",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Size,"6.78 inches, 112.4 cm 2 (~90.8% screen-to-body ratio)",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Resolution,"1272 x 2772 pixels, 19.5:9 ratio (~450 ppi density)",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Protection,Crystal Shield Glass,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,OS,"Android 17, OxygenOS 17",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Chipset,Qualcomm SM8975 Snapdragon 8 Elite Extreme Gen 6 (2 nm),https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,CPU,Octa-core (2x5.01 GHz Prime + 3x4.03 GHz Performance + 3x3.74 GHz Performance),https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,GPU,Adreno 850,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Card slot,No,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Internal,"256GB 12GB RAM, 512GB 12GB RAM, 512GB 16GB RAM, 1TB 16GB RAM",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Triple,"200 MP, f/1.6, 23mm (wide), 1/1.4"", PDAF, OIS 50 MP, f/2.6, 73mm (telephoto), 1/1.95"", 3x optical zoom, PDAF, OIS 50 MP, f/2.0, 16mm, 116˚ (ultrawide), 1/2.88"", 0.61µm, PDAF",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Features,"Laser focus, color spectrum sensor, LED flash, HDR, panorama, LUT preview",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Video,"8K@30fps, 4K@30/60/120fps, 1080p@30/60/120/240fps, HDR, gyro-EIS, Dolby Vision, LUT",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Single,"50 MP, f/2.0, 18mm (ultrawide), AF",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Selfie camera Features,"HDR, panorama",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Selfie camera Video,"4K@30/60fps, 1080p@30/60fps, gyro-EIS, HDR",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Loudspeaker,"Yes, with stereo speakers",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,3.5mm jack,No,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6/7, dual or tri-band, Wi-Fi Direct",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Bluetooth,"6.0, A2DP, LE, aptX HD, aptX Adaptive, LHDC 5",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Positioning,"GPS (L1+L5), GLONASS (G1), BDS (B1I+B1c+B2a+B2b), GALILEO (E1+E5a+E5b), QZSS (L1+L5), NavIC (L5)",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,NFC,Yes,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Infrared port,Yes,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Radio,No,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,USB,"USB Type-C 3.2, OTG",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Sensors,"Fingerprint (under display, ultrasonic), accelerometer, proximity, gyro (UAV-grade), compass, barometer (exc. China)",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Battery Type,Si/C Li-Ion 9000 mAh,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Charging,"100W wired, 44/100W UFCS, 55W PPS, 18W PD/QC 50W wireless Reverse wireless 5W reverse wired Bypass charging",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Colors,"Black, Silver, Orange",https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Models,PYB110,https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01323,OnePlus,16,Price,About 800 EUR (price in China),https://www.gsmarena.com/oneplus_16_5g-14974.php
+IN-PH-01324,OnePlus,15T,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,3G bands,HSDPA 850 / 900 / 1700(AWS) / 1900 / 2100,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,4G bands,"1, 2, 3, 4, 5, 7, 8, 18, 19, 26, 28, 34, 38, 39, 40, 41, 42, 43, 48, 66",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,5G bands,"1, 2, 3, 5, 7, 8, 18, 26, 28, 38, 40, 41, 66, 48, 77, 78 SA/NSA/Sub6",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Announced,"2026, March 24",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Status,"Available. Released 2026, March 29",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Dimensions,150.6 x 71.8 x 8.4 mm (5.93 x 2.83 x 0.33 in),https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Weight,194 g (6.84 oz),https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Build,"Glass front, aluminum frame, glass-fiber reinforced plastic back",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,SIM,· Nano-SIM + Nano-SIM + eSIM (max 2 at a time) · Nano-SIM + Nano-SIM,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Type,"AMOLED, 1B colors, 165Hz, 3840Hz PWM, Dolby Vision, HDR10+, HDR Vivid, 800 nits (typ), 1800 nits (HBM), 3600 nits (peak)",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Size,"6.32 inches, 97.9 cm 2 (~90.6% screen-to-body ratio)",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Resolution,"1216 x 2640 pixels, 19.5:9 ratio (~460 ppi density)",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Protection,Crystal Shield Glass,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,OS,"Android 16, OxygenOS 16 (Global), ColorOS 16 (China)",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Chipset,Qualcomm SM8850-AC Snapdragon 8 Elite Gen 5 (3 nm),https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,CPU,Octa-core (2x4.6 GHz Oryon V3 Phoenix L + 6x3.62 GHz Oryon V3 Phoenix M),https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,GPU,Adreno 840,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Card slot,No,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Internal,"256GB 12GB RAM, 256GB 16GB RAM, 512GB 12GB RAM, 512GB 16GB RAM, 1TB 16GB RAM",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Dual,"50 MP, f/1.8, 24mm (wide), 1/1.56"", 1.0µm, multi-directional PDAF, OIS 50 MP, f/2.8, 85mm (telephoto), 3.5x optical zoom, PDAF, OIS",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Features,"Color spectrum sensor, LED flash, HDR, panorama",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Video,"8K@30fps, 4K@30/60/120fps, 1080p@30/60/120/240fps, gyro-EIS, OIS, Dolby Vision HDR",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Single,"16 MP, f/2.4, 23mm (wide)",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Selfie camera Features,"HDR, panorama",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Selfie camera Video,"1080p@30fps, gyro-EIS",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Loudspeaker,"Yes, with stereo speakers",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,3.5mm jack,No,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6/7, dual or tri-band, Wi-Fi Direct",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Bluetooth,"6.0, A2DP, LE, aptX HD, aptX Adaptive, LHDC 5",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Positioning,"GPS (L1+L5), BDS (B1I+B1c+B2a), GALILEO (E1+E5a), QZSS (L1+L5), GLONASS, NavIC (L5)",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,NFC,Yes,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Infrared port,Yes,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Radio,No,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,USB,"USB Type-C 2.0, OTG",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Sensors,"Fingerprint (under display, ultrasonic), accelerometer, gyro, proximity, compass",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Battery Type,Si/C Li-Ion 7500 mAh,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Charging,"100W wired, 44W/100W UFCS, 55W PPS, 18W PD/QC, 61% in 30 min 50W wireless 10W reverse wired",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Colors,"Brown, Green, White",https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01324,OnePlus,15T,Models,PLZ110,https://www.gsmarena.com/oneplus_15t_5g-14385.php
+IN-PH-01325,Motorola,Edge 70 Plus,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,3G bands,HSDPA 850 / 900 / 1900 / 2100,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,4G bands,"1, 2, 3, 5, 7, 8, 20, 26, 28, 32, 38, 40, 41, 42, 71",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,5G bands,"1, 3, 5, 7, 8, 20, 26, 28, 38, 40, 41, 71, 75, 77, 78 SA/NSA/Sub6",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Announced,"2026, September 03",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Status,"Available. Released 2026, September 23",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Dimensions,162.7 x 75.7 x 8.5 mm (6.41 x 2.98 x 0.33 in),https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Weight,196 g (6.91 oz),https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Build,"Glass front (Gorilla Glass 7i), silicone polymer (eco leather) back, plastic frame",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,SIM,Yes,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Type,"AMOLED, 1B colors, 144Hz, HDR10+, 5200 nits (peak)",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Size,"6.78 inches, 112.4 cm 2 (~91.3% screen-to-body ratio)",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Resolution,"1272 x 2772 pixels, 19.5:9 ratio (~450 ppi density)",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Protection,Corning Gorilla Glass 7i,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,OS,"Android 16, up to 3 major OS updates",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Chipset,Qualcomm SM7635 Snapdragon 7s Gen 3 (4 nm),https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,CPU,Octa-core (1x2.5 GHz Cortex-A720 & 3x2.4 GHz Cortex-A720 & 4x1.8 GHz Cortex-A520),https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,GPU,Adreno 810,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Card slot,No,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Internal,"128GB 8GB RAM, 256GB 8GB RAM",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Dual,"200 MP, f/1.8, (wide), 0.5µm, dual-pixel PDAF, OIS 2 MP (macro)",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Features,"LED flash, HDR, panorama",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Video,"4K@30fps, 1080p@30/60/120/240fps, gyro-EIS",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Single,"32 MP, f/2.2, (wide), 1/3.14"", 0.7µm",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Selfie camera Features,"HDR, panorama",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Selfie camera Video,"4K@30fps, 1080p@30fps, gyro-EIS",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Loudspeaker,"Yes, with stereo speakers (with Dolby Atmos)",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,3.5mm jack,No,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,WLAN,Yes,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Bluetooth,Yes,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Positioning,"GPS, GLONASS, GALILEO",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,NFC,Yes (market/region dependent),https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Radio,No,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,USB,"USB Type-C 2.0, OTG",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Sensors,"Fingerprint (under display, optical), accelerometer, gyro, proximity, compass",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Battery Type,6500 mAh,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Charging,45W wired 7.5W reverse wired Bypass charging,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Colors,"Pantone: Mountain View, Sage, Milky Blue, Gray Lilac",https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01325,Motorola,Edge 70 Plus,Price,£ 409.99 / € 399.78,https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,3G bands,HSDPA 850 / 900 / 1700(AWS) / 1900 / 2100,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,4G bands,"1, 2, 3, 4, 5, 7, 8, 12, 13, 14, 17, 18, 19, 20, 25, 26, 28, 29, 30, 38, 39, 40, 41, 48, 66, 71",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,5G bands,"1, 2, 3, 5, 7, 12, 14, 20, 25, 26, 28, 29, 30, 38, 40, 41, 48, 66, 70, 71, 77, 78 SA/NSA/Sub6",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Announced,"2026, April 29",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Status,"Available. Released 2026, April 29",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Dimensions,Unfolded: 171.5 x 74 x 7.2 mm Folded: 88.1 x 74 x 15.7 mm,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Weight,199 g (7.02 oz),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Build,"Plastic front (unfolded), glass front (folded, Gorilla Glass Ceramic), aluminum frame",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,SIM,Nano-SIM + eSIM,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Type,"Foldable LTPO AMOLED, 1B colors, 165Hz, Dolby Vision, HDR10+, 5000 nits (peak)",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Size,"7.0 inches, 110.8 cm 2 (~87.3% screen-to-body ratio)",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Resolution,1224 x 2992 pixels (~462 ppi density),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,OS,"Android 16, up to 3 major OS updates",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Chipset,Qualcomm Snapdragon 8 Elite (3 nm),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,CPU,Octa-core (2x4.47 GHz Oryon+ 6x3.53 GHz Oryon),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,GPU,Adreno 830,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Card slot,No,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Internal,"512GB 12GB RAM, 512GB 16GB RAM",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Dual,"50 MP, f/1.8, 22mm (wide), 1/1.56"", 1.0µm, PDAF, OIS 50 MP, f/2.0, 12mm, 122˚ (ultrawide), 1/2.93"", 0.6µm, PDAF",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Features,"LED flash, panorama, HDR, Pantone Validated Colour and Skin Tones",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Video,"8K@30fps, 4K@30/60/120fps, 1080p@30/60/120/240fps, Dolby Vision HDR10+",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Single,"50 MP, f/2.0, 22mm (wide), 1/2.76"", 0.64µm",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Selfie camera Video,"4K@30/60fps, 1080p@30/60fps",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Loudspeaker,"Yes, with stereo speakers (with Dolby Atmos)",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,3.5mm jack,No,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6e/7, tri-band",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Bluetooth,"5.4, A2DP, LE",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Positioning,"GPS, GALILEO, GLONASS, BDS, QZSS",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,NFC,Yes,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Radio,No,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,USB,USB Type-C 2.0,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Sensors,"Fingerprint (side-mounted), accelerometer, gyro, proximity, compass, barometer",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Battery Type,5000 mAh,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Charging,68W wired 30W wireless 5W reverse wired,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Colors,"Pantone: Orient Blue, Cocoa",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Models,XT2655-1,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Price,"$ 1,299.99 / £ 899.00 / € 1,139.90",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Performance,"AnTuTu: 2256591 (v10), 2841165 (v11) GeekBench: 8651 (v6) 3DMark: 5865 (Wild Life Extreme)",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Display,1486 nits max brightness (measured),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Our Tests Loudspeaker,-27.0 LUFS (Good),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Battery,Active use score 16:33h,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Energy,Class A,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,EU LABEL Battery,"51:23h endurance, 1200 cycles",https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Free fall,Class C (95 falls),https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01326,Motorola,Razr 70 Ultra,Repairability,Class B,https://www.gsmarena.com/motorola_razr_70_ultra-14641.php
+IN-PH-01327,Xiaomi,18 Pro,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,3G bands,HSDPA 800 / 850 / 900 / 1700(AWS) / 1800 / 1900 / 2100 - International,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,4G bands,"1, 2, 3, 4, 5, 7, 8, 12, 13, 17, 18, 19, 20, 25, 26, 28, 32, 34, 38, 39, 40, 41, 42, 48, 66, 71 - International",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,5G bands,"1, 2, 3, 5, 7, 8, 12, 20, 25, 26, 28, 38, 40, 41, 48, 66, 71, 75, 77, 78, 79, 80, 81, 83, 84, 89 SA/NSA - International",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Announced,"2026, September 23",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Status,"Available. Released 2026, September 23",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Dimensions,151.8 x 72 x 8.5 mm (5.98 x 2.83 x 0.33 in),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Weight,198 g or 203 g or 208 g (6.98 oz),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Build,"Glass front (Shield Glass 3.0), aluminum frame, glass back or glass-fiber reinforced plastic back",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,SIM,· Nano-SIM + Nano-SIM + eSIM + eSIM (max 2 at a time) - International · Nano-SIM + Nano-SIM - China,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Type,"LTPO AMOLED, 68B colors, 2160Hz PWM, 120Hz, Dolby Vision, HDR Vivid, HDR10+, BT.2020, 4000 nits (peak)",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Size,"6.4 inches, 100.3 cm 2 (~91.8% screen-to-body ratio)",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Resolution,"1120 x 2436 pixels, 19.5:9 ratio (~419 ppi density)",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Protection,Xiaomi Shield Glass 3.0,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,OS,"Android 17, HyperOS 4, up to 5 major OS updates",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Chipset,Qualcomm SM8950 Snapdragon 8 Elite Gen 6 (2 nm),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,CPU,Octa-core (2x5.0 GHz Prime + 6x4.0 GHz Performance),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,GPU,Adreno 845,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Card slot,No,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Internal,"256GB 12GB RAM, 512GB 12GB RAM, 512GB 16GB RAM, 1TB 16GB RAM",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Triple,"200 MP, f/1.7, 23mm (wide), 1/1.28"", 0.61µm, multi-directional PDAF, OIS (CIPA 7.0) 200 MP, f/2.4, 75mm (periscope telephoto), 1/1.56"", 0.5µm, multi-directional PDAF (12cm - ∞), OIS, 3.2x optical zoom 50 MP, f/2.4, 17mm, 102˚ (ultrawide), 1/2.87"", 0.61µm, multi-directional PDAF",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Features,"Laser AF, color spectrum sensor, Leica lens, Dual-LED dual-tone flash, HDR, panorama",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Video,"8K@30fps (HDR), 4K@30/60/120fps (HDR10+, 10-bit Dolby Vision HDR, 10-bit LOG), 1080p@30/60/120/240/960fps, 720p@1920fps, gyro-EIS",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Single,"50 MP, f/2.2, 21mm (wide), 1/2.87"", 0.61µm, multi-directional PDAF",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Selfie camera Features,"HDR, panorama",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Selfie camera Video,"4K@30/60fps, 1080p@30/60fps, HDR10+, gyro-EIS, Dolby Vision",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Loudspeaker,"Yes, with stereo speakers (with Dolby Atmos)",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,3.5mm jack,No,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6e/7, dual-band, Wi-Fi Direct",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Bluetooth,"6.0, A2DP, LE, aptX HD, aptX Adaptive, LHDC 5, MIHC",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Positioning,"GPS (L1+L5), BDS (B1I+B1c+B2a), GALILEO (E1+E5a), QZSS (L1+L5), NavIC (L5), GLONASS",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,NFC,Yes,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Infrared port,Yes,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Radio,No,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,USB,"USB Type-C 3.2, Display Port, OTG",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Sensors,"Fingerprint (under display, ultrasonic), accelerometer, proximity, gyro, compass, barometer",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Battery Type,Si/C Li-Ion 6000 mAh (Global) Si/C Li-Ion 7000 mAh (China),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Charging,"90W wired (Global) 100W wired, PD3.0, QC3+, 100W PPS (China) 50W wireless 27W reverse wireless",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Colors,"Black, White, Pink, Red, Cosmic Blue, Violet Red",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Models,"2609BPN61G, 2606BPN61G",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Price,"£ 1,099.00 / € 1,189.90",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Performance,"AnTuTu: 3680487 (v11), 3923628 (v12) GeekBench: 9870 (v6), 9650 (v7) 3DMark: 7534 (Wild Life Extreme)",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Display,1133 nits max brightness (measured),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Our Tests Loudspeaker,-25.8 LUFS (Very good),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Battery,Active use score 21:39h,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Energy,Class A,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,EU LABEL Battery,"66:30h endurance, 1000 cycles",https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Free fall,Class B (180 falls),https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01327,Xiaomi,18 Pro,Repairability,Class C,https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php
+IN-PH-01328,Xiaomi,18 Pro Max,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,3G bands,HSDPA 800 / 850 / 900 / 1700(AWS) / 1800 / 1900 / 2100 - International,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,4G bands,"1, 2, 3, 4, 5, 7, 8, 12, 13, 17, 18, 19, 20, 25, 26, 28, 32, 34, 38, 39, 40, 41, 42, 48, 66, 71 - International",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,5G bands,"1, 2, 3, 5, 7, 8, 12, 20, 25, 26, 28, 38, 40, 41, 48, 66, 71, 75, 77, 78, 79, 80, 81, 83, 84, 89 SA/NSA - International",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Announced,"2026, September 23",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Status,"Available. Released 2026, September 23",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Dimensions,163.4 x 77.6 x 8.4 mm (6.43 x 3.06 x 0.33 in),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Weight,229 g or 234 g or 240 g (8.08 oz),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Build,"Glass front (Shield Glass 3.0), aluminum frame, glass back or glass-fiber reinforced plastic back",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,SIM,· Nano-SIM + Nano-SIM + eSIM + eSIM (max 2 at a time) - International · Nano-SIM + Nano-SIM - China,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Type,"LTPO AMOLED, 68B colors, 2160Hz PWM, 120Hz, Dolby Vision, HDR Vivid, HDR10+, BT.2020, 4000 nits (peak)",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Size,"6.9 inches, 116.2 cm 2 (~91.6% screen-to-body ratio)",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Resolution,"1208 x 2624 pixels, 19.5:9 ratio (~418 ppi density)",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Protection,Xiaomi Shield Glass 3.0,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,OS,"Android 17, HyperOS 4, up to 5 major OS updates",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Chipset,Qualcomm SM8975 Snapdragon 8 Elite Extreme Gen 6 (2 nm),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,CPU,Octa-core (2x5.01 GHz Prime + 3x4.03 GHz Performance + 3x3.74 GHz Performance),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,GPU,Adreno 850,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Card slot,No,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Internal,"256GB 12GB RAM, 512GB 12GB RAM, 512GB 16GB RAM, 1TB 16GB RAM",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Triple,"200 MP, f/1.7, 23mm (wide), 1/1.28"", 0.61µm, LOFIC, multi-directional PDAF, OIS (CIPA 7.0) 200 MP, f/2.4, 75mm (periscope telephoto), 1/1.56"", 0.5µm, multi-directional PDAF (12cm - ∞), OIS, 3.2x optical zoom 50 MP, f/2.4, 17mm, 102˚ (ultrawide), 1/2.87"", 0.61µm, multi-directional PDAF",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Features,"Laser AF, color spectrum sensor, Leica lens, Dual-LED dual-tone flash, HDR, panorama",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Video,"8K@30fps (HDR), 4K@30/60/120fps (HDR10+, 10-bit Dolby Vision HDR, 10-bit LOG), 1080p@30/60/120/240/960fps, 720p@1920fps, gyro-EIS",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Single,"50 MP, f/2.2, 21mm (wide), 1/2.87"", 0.61µm, multi-directional PDAF",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Selfie camera Features,"HDR, panorama",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Selfie camera Video,"4K@30/60fps, 1080p@30/60fps, HDR10+, gyro-EIS, Dolby Vision",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Loudspeaker,"Yes, with stereo speakers (3 speakers, with Dolby Atmos)",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,3.5mm jack,No,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6e/7, dual-band, Wi-Fi Direct",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Bluetooth,"6.0, A2DP, LE, aptX HD, aptX Adaptive, LHDC 5, MIHC",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Positioning,"GPS (L1+L5), BDS (B1I+B1c+B2a), GALILEO (E1+E5a), QZSS (L1+L5), NavIC (L5), GLONASS",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,NFC,Yes,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Infrared port,Yes,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Radio,No,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,USB,"USB Type-C 3.2, Display Port, OTG",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Sensors,"Fingerprint (under display, ultrasonic), accelerometer, proximity, gyro, compass, barometer",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Battery Type,Si/C Li-Ion 7050 mAh (Global) Si/C Li-Ion 8500 mAh (China),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Charging,"100W wired, PD3.0, QC3+, 100W PPS 50W wireless 27W reverse wireless",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Colors,"Black, White, Pink, Red, Cosmic Blue, Violet Red",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Models,2611FPNFAG,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Price,"£ 1,249.00 / € 1,359.90",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Performance,"AnTuTu: 3821792 (v11), 4128481 (v12) GeekBench: 10752 (v6), 10268 (v7) 3DMark: 7941 (Wild Life Extreme)",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Display,1104 nits max brightness (measured),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Our Tests Loudspeaker,-25.4 LUFS (Very good),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Battery,Active use score 23:34h,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Energy,Class A,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,EU LABEL Battery,"70:40h endurance, 1000 cycles",https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Free fall,Class B (180 falls),https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01328,Xiaomi,18 Pro Max,Repairability,Class C,https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php
+IN-PH-01329,Realme,Neo8,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,3G bands,HSDPA 800 / 850 / 900 / 1700(AWS) / 2100,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,4G bands,"1, 3, 4, 5, 8, 19, 20, 26, 28, 34, 38, 39, 40, 41, 42, 43, 48, 66",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,5G bands,"1, 3, 5, 8, 20, 26, 28, 38, 40, 41, 48, 66, 77, 78 SA/NSA",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Announced,"2026, January 22",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Status,"Available. Released 2026, January 22",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Dimensions,162 x 77.1 x 8.3 mm (6.38 x 3.04 x 0.33 in),https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Weight,215 g (7.58 oz),https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Build,"Glass front, aluminum frame, glass back",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,SIM,Nano-SIM + Nano-SIM,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Type,"AMOLED, 1B colors, 165Hz, HDR, 1000 nits (typ), 3800 nits (HBM), 6500 nits (peak)",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Size,"6.78 inches, 112.4 cm 2 (~90.0% screen-to-body ratio)",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Resolution,"1272 x 2772 pixels, 19.5:9 ratio (~450 ppi density)",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,OS,"Android 16, Realme UI 7.0",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Chipset,Qualcomm SM8845 Snapdragon 8 Gen 5 (3 nm),https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,CPU,Octa-core (2x3.8 GHz Oryon V3 Phoenix L + 6x3.32 GHz Oryon V3 Phoenix M),https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,GPU,Adreno 829,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Card slot,No,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Internal,"256GB 12GB RAM, 256GB 16GB RAM, 512GB 12GB RAM, 512GB 16GB RAM, 1TB 16GB RAM",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Triple,"50 MP, f/1.8, 24mm (wide), 1/1.56"", 1.0µm, PDAF, OIS 50 MP, f/2.8, 80mm (periscope telephoto), PDAF, OIS, 3.5x optical zoom 8 MP, f/2.2, 16mm, 112˚ (ultrawide), 1/4.0"", 1.12µm",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Features,"Color spectrum sensor, LED flash, HDR, panorama",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Video,"4K@30/60fps, 1080p@30/60/120fps",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Single,"16 MP, f/2.4, 23mm (wide)",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Selfie camera Features,Panorama,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Selfie camera Video,1080p@30/60fps,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Loudspeaker,"Yes, with stereo speakers",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,3.5mm jack,No,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,WLAN,"Wi-Fi 802.11 a/b/g/n/ac/6/7, dual-band",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Bluetooth,"6.0, A2DP, LE, aptX HD, LHDC 5.0",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Positioning,"GPS (L1+L5), BDS (B1I+B1c+B2a), GALILEO (E1+E5a), QZSS (L1+L5), GLONASS",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,NFC,Yes,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Infrared port,Yes,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Radio,No,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,USB,USB Type-C 2.0,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Sensors,"Fingerprint (under display, ultrasonic), accelerometer, gyro, proximity, compass",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Battery Type,Si/C Li-Ion 8000 mAh,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Charging,"80W wired, 80W/44W UFCS, 55W PPS, 13.5W PD/QC",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Colors,"Gray, White, Purple",https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Models,RMX8899,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01329,Realme,Neo8,Price,About 280 EUR,https://www.gsmarena.com/realme_neo8_5g-14408.php
+IN-PH-01330,Vivo,V80 FE,Technology,GSM / HSPA / LTE / 5G,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,2G bands,GSM 850 / 900 / 1800 / 1900,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,3G bands,HSDPA 850 / 900 / 1700(AWS) / 1800 / 1900 / 2100,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,4G bands,"1, 2, 3, 4, 5, 7, 8, 19, 20, 25, 28, 32, 38, 40, 41, 42, 43, 48, 66",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,5G bands,"1, 2, 3, 5, 7, 8, 20, 25, 28, 38, 40, 41, 48, 66, 75, 77, 78 SA/NSA",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Speed,"HSPA, LTE, 5G",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Announced,"2026, November 03",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Status,"Coming soon. Exp. release 2026, November",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Dimensions,157.8 x 74.5 x 7.8 mm (6.21 x 2.93 x 0.31 in),https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Weight,201 g (7.09 oz),https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Build,"Glass front, plastic frame, glass back",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,SIM,Nano-SIM + Nano-SIM + eSIM (max 2 at a time),https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Type,"AMOLED, 1B colors, 120Hz, HDR10+, 1800 nits (HBM), 3000 nits (peak)",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Size,"6.59 inches, 106.1 cm 2 (~90.3% screen-to-body ratio)",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Resolution,"1260 x 2750 pixels, 19.5:9 ratio (~459 ppi density)",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,OS,"Android 17, OriginOS 7",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Chipset,Mediatek Dimensity 7400 Turbo (4 nm),https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,CPU,Octa-core (4x2.6 GHz Cortex-A78 & 4x2.0 GHz Cortex-A55),https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,GPU,Mali-G615 MC2,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Card slot,No,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Internal,"128GB 8GB RAM, 256GB 8GB RAM",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Dual,"50 MP, f/1.9, 24mm (wide), 1/1.56"", PDAF, OIS (CIPA 4.5) 50 MP, f/2.1, 120˚ (ultrawide), AF",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Features,"Ring-LED flash, HDR, panorama",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Video,"4K, 1080p, gyro-EIS, OIS",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Single,"50 MP, f/2.0, 21mm (wide), AF",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Selfie camera Video,"4K, 1080p",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Loudspeaker,"Yes, with stereo speakers",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,3.5mm jack,No,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,WLAN,"Yes, dual-band",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Bluetooth,"5.4, A2DP, LE",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Positioning,"GPS, GLONASS, GALILEO, BDS, QZSS",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,NFC,Yes (market/region dependent),https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Infrared port,Yes,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Radio,No,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,USB,"USB Type-C 2.0, OTG",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Sensors,"Fingerprint (under display, optical), accelerometer, gyro, proximity, compass",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Battery Type,Si/C Li-Ion 7000 mAh,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Charging,"90W wired, 100% in 60 min Reverse wired Bypass Charging",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Colors,"Chill Green, Sparkling Gold",https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
+IN-PH-01330,Vivo,V80 FE,Models,V2624,https://www.gsmarena.com/vivo_v80_fe_5g-15061.php
