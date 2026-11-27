@@ -1,0 +1,23 @@
+record_type,subject,detail,year,included_models,catalogue_source,source_models
+summary,title,"India smartphone catalogue, 2022-2026",,,,
+summary,coverage_period,"Launches from 1 Jan 2022 through 27 Nov 2026; source-backed, with missing values left blank",,,,
+summary,included_models,1221,,,,
+summary,detailed_specification_fields,61772,,,,
+summary,launches_requiring_review,275,,,,
+summary,price_warning,"Prices are as listed by each source; dates and current selling status require confirmation before publication.",,,,
+year,2022,,2022,245,Gadgets Now,729
+year,2023,,2023,185,BestPurifier.in,492
+year,2024,,2024,231,, 
+year,2025,,2025,279,,
+year,2026,,2026,281,,
+note,Cutoff,2026-11-27,,,,
+note,Geography,"India launch; global-only / predicted models excluded when detectable",,,,
+note,Discontinued models,"Retained; current on-sale/discontinued status not individually checked",,,,
+note,Model vs. variant,"One main row per named model; published configurations preserved as text",,,,
+note,Pricing,"Launch price for year-specific source; other source has catalogue price of uncertain date",,,,
+note,Missing values,"Blank means no dependable field was supplied by the source",,,,
+note,Completeness,"Broad multi-source compilation; cannot certify every India launch is represented",,,,
+note,Photos,"961 phones have an image URL; image reuse rights are not verified",,,,
+note,Verification,"Cross-check product pages with official manufacturer India specifications",,,,
+source,BestPurifier.in,https://www.bestpurifier.in/phones,,,,
+source,Gadgets Now,https://gadgetsnow.indiatimes.com/mobile-phones,,,,

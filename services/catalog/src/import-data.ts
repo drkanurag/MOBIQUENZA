@@ -1,0 +1,486 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "csv-parse/sync";
+import type { Pool, PoolClient } from "pg";
+
+type CsvRow = Record<string, string>;
+
+type PhoneRow = CsvRow & {
+  phone_id: string;
+  brand: string;
+  model: string;
+  india_launch_date: string;
+  launch_year: string;
+  launch_date_evidence: string;
+  model_scope: string;
+  price_inr: string;
+  price_basis: string;
+  price_information: string;
+  market_availability_status: string;
+  source: string;
+  source_url: string;
+  manufacturer_reference_urls: string;
+  checked_as_of: string;
+};
+
+type SpecificationRow = CsvRow & {
+  phone_id: string;
+  specification: string;
+  value: string;
+  source_url: string;
+};
+
+type ReviewCandidateRow = CsvRow & {
+  model: string;
+  catalogue_year: string;
+  launch_date_text: string;
+  reason: string;
+  source_url: string;
+};
+
+type CoverageRow = CsvRow & {
+  record_type: string;
+  subject: string;
+  detail: string;
+  year: string;
+  included_models: string;
+  catalogue_source: string;
+  source_models: string;
+};
+
+export type CatalogDataset = {
+  phones: PhoneRow[];
+  specifications: SpecificationRow[];
+  reviewCandidates: ReviewCandidateRow[];
+  coverage: CoverageRow[];
+  checksum: string;
+};
+
+const requiredColumns = {
+  "phones.csv": [
+    "phone_id", "brand", "model", "india_launch_date", "launch_year",
+    "launch_date_evidence", "model_scope", "price_inr", "price_basis",
+    "price_information", "market_availability_status", "source", "source_url",
+    "manufacturer_reference_urls", "checked_as_of",
+  ],
+  "specifications.csv": ["phone_id", "specification", "value", "source_url"],
+  "review_candidates.csv": ["model", "catalogue_year", "launch_date_text", "reason", "source_url"],
+  "coverage.csv": ["record_type", "subject", "detail", "year", "included_models", "catalogue_source", "source_models"],
+} as const;
+
+function parseCsv<T extends CsvRow>(contents: Buffer, fileName: keyof typeof requiredColumns): T[] {
+  const rows = parse(contents, {
+    bom: true,
+    columns: true,
+    skip_empty_lines: true,
+    trim: true,
+  }) as T[];
+  const missingColumns = requiredColumns[fileName].filter((column) => !Object.hasOwn(rows[0] ?? {}, column));
+  if (missingColumns.length) {
+    throw new Error(`${fileName} is missing required columns: ${missingColumns.join(", ")}`);
+  }
+  if (rows.length === 0) throw new Error(`${fileName} contains no data rows`);
+  return rows;
+}
+
+function requireText(value: string | undefined, field: string, rowNumber: number): string {
+  if (!value?.trim()) throw new Error(`Row ${rowNumber} is missing ${field}`);
+  return value.trim();
+}
+
+function validateHttpUrl(value: string, context: string): void {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${context} must be a valid HTTP(S) URL`);
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`${context} must be a valid HTTP(S) URL`);
+  }
+}
+
+function validateDataset(
+  phones: PhoneRow[],
+  specifications: SpecificationRow[],
+  reviewCandidates: ReviewCandidateRow[],
+  coverage: CoverageRow[],
+): void {
+  const phoneIds = new Set<string>();
+  for (const [index, phone] of phones.entries()) {
+    const rowNumber = index + 2;
+    for (const field of ["phone_id", "brand", "model", "launch_year", "source", "source_url"] as const) {
+      requireText(phone[field], field, rowNumber);
+    }
+    if (phoneIds.has(phone.phone_id)) throw new Error(`Duplicate phone_id ${phone.phone_id} in phones.csv`);
+    phoneIds.add(phone.phone_id);
+
+    const year = Number(phone.launch_year);
+    if (!Number.isInteger(year) || year < 2022 || year > 9999) {
+      throw new Error(`Invalid launch_year for ${phone.phone_id}: ${phone.launch_year}`);
+    }
+    if (phone.india_launch_date) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(phone.india_launch_date)) {
+        throw new Error(`Invalid india_launch_date for ${phone.phone_id}: ${phone.india_launch_date}`);
+      }
+      const date = new Date(`${phone.india_launch_date}T00:00:00Z`);
+      if (Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== phone.india_launch_date) {
+        throw new Error(`Invalid india_launch_date for ${phone.phone_id}: ${phone.india_launch_date}`);
+      }
+      if (date.getUTCFullYear() !== year) {
+        throw new Error(`india_launch_date year does not match launch_year for ${phone.phone_id}`);
+      }
+    }
+    if (phone.checked_as_of) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(phone.checked_as_of)) {
+        throw new Error(`Invalid checked_as_of for ${phone.phone_id}: ${phone.checked_as_of}`);
+      }
+      const checkedDate = new Date(`${phone.checked_as_of}T00:00:00Z`);
+      if (Number.isNaN(checkedDate.valueOf()) || checkedDate.toISOString().slice(0, 10) !== phone.checked_as_of) {
+        throw new Error(`Invalid checked_as_of for ${phone.phone_id}: ${phone.checked_as_of}`);
+      }
+    }
+    if (phone.price_inr && (!/^\d+$/.test(phone.price_inr) || Number(phone.price_inr) < 1)) {
+      throw new Error(`Invalid price_inr for ${phone.phone_id}: ${phone.price_inr}`);
+    }
+    validateHttpUrl(phone.source_url, `source_url for ${phone.phone_id}`);
+    for (const field of ["photo_url", "photo_source_url"] as const) {
+      if (phone[field]) validateHttpUrl(phone[field], `${field} for ${phone.phone_id}`);
+    }
+    for (const reference of phone.manufacturer_reference_urls.split(";").map((value) => value.trim()).filter(Boolean)) {
+      validateHttpUrl(reference, `manufacturer reference for ${phone.phone_id}`);
+    }
+  }
+
+  const specKeys = new Set<string>();
+  for (const [index, spec] of specifications.entries()) {
+    const rowNumber = index + 2;
+    requireText(spec.phone_id, "phone_id", rowNumber);
+    requireText(spec.specification, "specification", rowNumber);
+    requireText(spec.value, "value", rowNumber);
+    requireText(spec.source_url, "source_url", rowNumber);
+    if (!phoneIds.has(spec.phone_id)) {
+      throw new Error(`Specification row ${rowNumber} refers to unknown phone_id ${spec.phone_id}`);
+    }
+    const key = `${spec.phone_id}\u0000${spec.specification.toLocaleLowerCase()}`;
+    if (specKeys.has(key)) {
+      throw new Error(`Duplicate specification "${spec.specification}" for ${spec.phone_id}`);
+    }
+    specKeys.add(key);
+    validateHttpUrl(spec.source_url, `source_url for specification row ${rowNumber}`);
+  }
+
+  for (const [index, candidate] of reviewCandidates.entries()) {
+    const rowNumber = index + 2;
+    requireText(candidate.model, "model", rowNumber);
+    requireText(candidate.launch_date_text, "launch_date_text", rowNumber);
+    const year = Number(candidate.catalogue_year);
+    if (!Number.isInteger(year) || year < 2022 || year > 9999) {
+      throw new Error(`Invalid catalogue_year for review candidate "${candidate.model}"`);
+    }
+    requireText(candidate.reason, "reason", rowNumber);
+    validateHttpUrl(candidate.source_url, `source_url for review candidate "${candidate.model}"`);
+  }
+
+  for (const [index, record] of coverage.entries()) {
+    const rowNumber = index + 2;
+    if (!["summary", "year", "note", "source"].includes(record.record_type)) {
+      throw new Error(`Unknown record_type in coverage.csv row ${rowNumber}`);
+    }
+    requireText(record.subject, "subject", rowNumber);
+    if (record.record_type === "summary" || record.record_type === "note" || record.record_type === "source") {
+      requireText(record.detail, "detail", rowNumber);
+    }
+    if (record.record_type === "year") {
+      const year = Number(record.year);
+      if (!Number.isInteger(year) || year < 2022 || year > 9999) {
+        throw new Error(`Invalid coverage year in row ${rowNumber}`);
+      }
+      if (record.included_models && !/^\d+$/.test(record.included_models)) {
+        throw new Error(`Invalid included_models in coverage.csv row ${rowNumber}`);
+      }
+      if (record.source_models && !/^\d+$/.test(record.source_models)) {
+        throw new Error(`Invalid source_models in coverage.csv row ${rowNumber}`);
+      }
+    }
+    if (record.record_type === "source") validateHttpUrl(record.detail, `source URL for ${record.subject}`);
+  }
+}
+
+export function loadCatalogDataset(directory: string): CatalogDataset {
+  const fileNames = ["phones.csv", "specifications.csv", "review_candidates.csv", "coverage.csv"] as const;
+  const contents = fileNames.map((fileName) => readFileSync(join(directory, fileName)));
+  const hash = createHash("sha256");
+  fileNames.forEach((fileName, index) => {
+    hash.update(fileName).update("\u0000").update(contents[index]!).update("\u0000");
+  });
+  const checksum = hash.digest("hex");
+  const phones = parseCsv<PhoneRow>(contents[0]!, "phones.csv");
+  const specifications = parseCsv<SpecificationRow>(contents[1]!, "specifications.csv");
+  const reviewCandidates = parseCsv<ReviewCandidateRow>(contents[2]!, "review_candidates.csv");
+  const coverage = parseCsv<CoverageRow>(contents[3]!, "coverage.csv");
+  validateDataset(phones, specifications, reviewCandidates, coverage);
+  return { phones, specifications, reviewCandidates, coverage, checksum };
+}
+
+function slugify(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export function makePhoneSlug(phone: Pick<PhoneRow, "phone_id" | "brand" | "model">): string {
+  const name = slugify(`${phone.brand}-${phone.model}`) || "phone";
+  const id = slugify(phone.phone_id);
+  return `${name}-${id}`;
+}
+
+function attributesFor(phone: PhoneRow): Record<string, string> {
+  const excluded = new Set([
+    "phone_id",
+    "brand",
+    "model",
+    "india_launch_date",
+    "launch_year",
+    "price_inr",
+    "source",
+    "source_url",
+    "checked_as_of",
+  ]);
+  return Object.fromEntries(
+    Object.entries(phone).filter(([key, value]) => !excluded.has(key) && value !== ""),
+  );
+}
+
+function summaryFor(attributes: Record<string, string>): string {
+  return [
+    attributes.display_size_inches && `${attributes.display_size_inches}-inch`,
+    attributes.display_type,
+    attributes.chipset,
+  ].filter(Boolean).join(" · ") || "India-market smartphone";
+}
+
+function specsFor(attributes: Record<string, string>): Record<string, string> {
+  const format = (...parts: Array<string | undefined>): string => parts.filter(Boolean).join(" · ");
+  const specs: Record<string, string> = {};
+  const display = format(
+    attributes.display_size_inches && `${attributes.display_size_inches}-inch`,
+    attributes.display_type,
+    attributes.display_resolution,
+  );
+  const battery = format(
+    attributes.battery_capacity_mah && `${attributes.battery_capacity_mah} mAh`,
+    attributes.wired_charging,
+  );
+  const camera = attributes.rear_cameras;
+  const software = format(attributes.operating_system, attributes.os_updates && `${attributes.os_updates} OS updates`);
+  if (display) specs.display = display;
+  if (attributes.chipset) specs.chipset = attributes.chipset;
+  if (camera) specs.rearCamera = camera;
+  if (battery) specs.battery = battery;
+  if (software) specs.software = software;
+  return specs;
+}
+
+function manufacturerUrl(value: string): string | null {
+  const firstUrl = value.split(";").map((part) => part.trim()).find((part) => part.length > 0);
+  if (!firstUrl) return null;
+  validateHttpUrl(firstUrl, "manufacturer_reference_urls");
+  return firstUrl;
+}
+
+function colorFor(value: string): string {
+  const colors = ["#a78383", "#8290a9", "#738c73", "#9bb6a7", "#b8b2a7", "#93a9c1"];
+  let hash = 0;
+  for (const character of value) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return colors[hash % colors.length]!;
+}
+
+function valuesSql(rows: unknown[][], columns: number, startAt = 1): string {
+  return rows.map((_, rowIndex) => {
+    const placeholders = Array.from({ length: columns }, (_value, columnIndex) =>
+      `$${startAt + rowIndex * columns + columnIndex}`,
+    );
+    return `(${placeholders.join(", ")})`;
+  }).join(", ");
+}
+
+async function insertRows(
+  client: PoolClient,
+  table: string,
+  columns: string[],
+  rows: unknown[][],
+  batchSize: number,
+  suffix = "",
+): Promise<void> {
+  for (let offset = 0; offset < rows.length; offset += batchSize) {
+    const batch = rows.slice(offset, offset + batchSize);
+    const values = batch.flat();
+    await client.query(
+      `INSERT INTO ${table} (${columns.join(", ")}) VALUES ${valuesSql(batch, columns.length)} ${suffix}`,
+      values,
+    );
+  }
+}
+
+export async function importCatalogDataset(
+  pool: Pool,
+  directory: string,
+): Promise<{
+  imported: boolean;
+  phoneCount: number;
+  specificationCount: number;
+  reviewCandidateCount: number;
+  coverageRecordCount: number;
+}> {
+  const dataset = loadCatalogDataset(directory);
+  const existing = await pool.query<{ checksum: string }>(
+    "SELECT checksum FROM catalog_import_state WHERE dataset_key = 'india-smartphones'",
+  );
+  if (existing.rows[0]?.checksum === dataset.checksum) {
+    return {
+      imported: false,
+      phoneCount: dataset.phones.length,
+      specificationCount: dataset.specifications.length,
+      reviewCandidateCount: dataset.reviewCandidates.length,
+      coverageRecordCount: dataset.coverage.length,
+    };
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM launch_review_candidates");
+    await client.query("DELETE FROM catalog_coverage");
+    await client.query("DELETE FROM phones WHERE source_phone_id IS NOT NULL");
+
+    const slugByPhoneId = new Map<string, string>();
+    const phoneRows = dataset.phones.map((phone) => {
+      const slug = makePhoneSlug(phone);
+      slugByPhoneId.set(phone.phone_id, slug);
+      const attributes = attributesFor(phone);
+      const price = phone.price_inr ? Number(phone.price_inr) : null;
+      if (price !== null && !Number.isSafeInteger(price)) {
+        throw new Error(`price_inr is outside the safe integer range for ${phone.phone_id}`);
+      }
+      return [
+        slug,
+        phone.phone_id,
+        phone.brand,
+        phone.model,
+        Number(phone.launch_year),
+        "Smartphone",
+        summaryFor(attributes),
+        JSON.stringify(specsFor(attributes)),
+        colorFor(phone.brand),
+        manufacturerUrl(phone.manufacturer_reference_urls),
+        phone.india_launch_date || null,
+        phone.launch_date_evidence || null,
+        phone.model_scope || null,
+        price,
+        phone.price_basis || "",
+        phone.price_information || "",
+        phone.market_availability_status || "Not established",
+        phone.source,
+        phone.source_url,
+        phone.manufacturer_reference_urls || null,
+        phone.checked_as_of || null,
+        JSON.stringify(attributes),
+      ];
+    });
+    await insertRows(
+      client,
+      "phones",
+      [
+        "slug", "source_phone_id", "brand", "model", "release_year", "category", "summary", "specs",
+        "color", "manufacturer_url", "india_launch_date", "launch_date_evidence", "model_scope",
+        "price_inr", "price_basis", "price_information", "market_availability_status", "source_name",
+        "source_url", "manufacturer_reference_urls", "checked_as_of", "attributes",
+      ],
+      phoneRows,
+      250,
+      `ON CONFLICT (slug) DO UPDATE SET
+        source_phone_id = EXCLUDED.source_phone_id,
+        brand = EXCLUDED.brand, model = EXCLUDED.model, release_year = EXCLUDED.release_year,
+        category = EXCLUDED.category, summary = EXCLUDED.summary, specs = EXCLUDED.specs,
+        color = EXCLUDED.color, manufacturer_url = EXCLUDED.manufacturer_url,
+        india_launch_date = EXCLUDED.india_launch_date, launch_date_evidence = EXCLUDED.launch_date_evidence,
+        model_scope = EXCLUDED.model_scope, price_inr = EXCLUDED.price_inr, price_basis = EXCLUDED.price_basis,
+        price_information = EXCLUDED.price_information, market_availability_status = EXCLUDED.market_availability_status,
+        source_name = EXCLUDED.source_name, source_url = EXCLUDED.source_url,
+        manufacturer_reference_urls = EXCLUDED.manufacturer_reference_urls,
+        checked_as_of = EXCLUDED.checked_as_of, attributes = EXCLUDED.attributes, updated_at = now()`,
+    );
+
+    const specificationRows = dataset.specifications.map((specification, index) => {
+      const slug = slugByPhoneId.get(specification.phone_id);
+      if (!slug) throw new Error(`Missing imported phone mapping for ${specification.phone_id}`);
+      return [slug, index, specification.specification, specification.value, specification.source_url];
+    });
+    await insertRows(
+      client,
+      "phone_specifications",
+      ["phone_slug", "ordinal", "specification", "value", "source_url"],
+      specificationRows,
+      1000,
+    );
+
+    const reviewRows = dataset.reviewCandidates.map((candidate) => [
+      candidate.model,
+      Number(candidate.catalogue_year),
+      candidate.launch_date_text,
+      candidate.reason,
+      candidate.source_url,
+    ]);
+    await insertRows(
+      client,
+      "launch_review_candidates",
+      ["model", "catalogue_year", "launch_date_text", "reason", "source_url"],
+      reviewRows,
+      500,
+    );
+
+    const coverageRows = dataset.coverage.map((record, ordinal) => [
+      ordinal,
+      record.record_type,
+      record.subject,
+      record.detail || null,
+      record.year ? Number(record.year) : null,
+      record.included_models ? Number(record.included_models) : null,
+      record.catalogue_source || null,
+      record.source_models ? Number(record.source_models) : null,
+    ]);
+    await insertRows(
+      client,
+      "catalog_coverage",
+      ["ordinal", "record_type", "subject", "detail", "year", "included_models", "catalogue_source", "source_models"],
+      coverageRows,
+      500,
+    );
+
+    await client.query(
+      `INSERT INTO catalog_import_state
+        (dataset_key, checksum, phone_count, specification_count, review_candidate_count, coverage_record_count, imported_at)
+       VALUES ('india-smartphones', $1, $2, $3, $4, $5, now())
+       ON CONFLICT (dataset_key) DO UPDATE SET
+         checksum = EXCLUDED.checksum, phone_count = EXCLUDED.phone_count,
+         specification_count = EXCLUDED.specification_count,
+         review_candidate_count = EXCLUDED.review_candidate_count,
+         coverage_record_count = EXCLUDED.coverage_record_count, imported_at = now()`,
+      [dataset.checksum, phoneRows.length, specificationRows.length, reviewRows.length, coverageRows.length],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  return {
+    imported: true,
+    phoneCount: dataset.phones.length,
+    specificationCount: dataset.specifications.length,
+    reviewCandidateCount: dataset.reviewCandidates.length,
+    coverageRecordCount: dataset.coverage.length,
+  };
+}
