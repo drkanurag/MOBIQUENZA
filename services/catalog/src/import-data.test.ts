@@ -16,6 +16,11 @@ test("loads the supplied catalog and keeps all specification references intact",
   assert.ok(dataset.phones.every((phone) => Number(phone.launch_year) >= 2022));
   assert.ok(dataset.specifications.every((specification) => phoneIds.has(specification.phone_id)));
   assert.ok(dataset.phones.every((phone) => phone.market_availability_status.includes("Not established")));
+  assert.equal(
+    dataset.phones.filter((phone) => Boolean(phone.photo_url)).length,
+    dataset.phones.length,
+    "every catalogued phone has a product photo URL",
+  );
 });
 
 test("source IDs keep product slugs unique when brand and model names collide", () => {
