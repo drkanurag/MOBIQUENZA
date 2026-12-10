@@ -58,7 +58,7 @@ export type PhoneQueryParams = {
   pageSize?: number;
 };
 
-export function getPhones(params: PhoneQueryParams): Promise<PhoneListResponse> {
+export function getPhones(params: PhoneQueryParams, signal?: AbortSignal): Promise<PhoneListResponse> {
   const query = new URLSearchParams();
   if (params.q) query.set("q", params.q);
   if (params.brand) query.set("brand", params.brand);
@@ -79,7 +79,7 @@ export function getPhones(params: PhoneQueryParams): Promise<PhoneListResponse> 
   if (params.sort) query.set("sort", params.sort);
   if (params.page) query.set("page", String(params.page));
   if (params.pageSize) query.set("pageSize", String(params.pageSize));
-  return request(`/api/catalog/phones?${query.toString()}`);
+  return request(`/api/catalog/phones?${query.toString()}`, { signal });
 }
 
 export function getBrands(): Promise<{ items: string[] }> {
@@ -94,8 +94,8 @@ export function getLaunchReview(page: number, pageSize: number): Promise<LaunchR
   return request(`/api/catalog/launch-review?page=${page}&pageSize=${pageSize}`);
 }
 
-export function getPhone(slug: string): Promise<PhoneDetail> {
-  return request(`/api/catalog/phones/${encodeURIComponent(slug)}`);
+export function getPhone(slug: string, signal?: AbortSignal): Promise<PhoneDetail> {
+  return request(`/api/catalog/phones/${encodeURIComponent(slug)}`, { signal });
 }
 
 export function comparePhones(slugs: string[]): Promise<PhoneCompareResponse> {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type {
   Accessory,
@@ -57,8 +57,12 @@ const hiddenAttributeKeys = new Set([
 
 function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
-    const savedTheme = window.localStorage.getItem("mobiquenza-theme");
-    if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
+    try {
+      const savedTheme = window.localStorage.getItem("mobiquenza-theme");
+      if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
+    } catch {
+      // Storage may be unavailable; use the system preference instead.
+    }
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
   const [phones, setPhones] = useState<Phone[]>([]);
@@ -88,6 +92,8 @@ function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [selected, setSelected] = useState<PhoneDetail | null>(null);
+  const detailRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => detailRequest.current?.abort(), []);
   const [compareItems, setCompareItems] = useState<CompareMeta[]>(() => {
     try {
       const raw = window.localStorage.getItem("mobiquenza-compare");
@@ -107,7 +113,11 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem("mobiquenza-theme", theme);
+    try {
+      window.localStorage.setItem("mobiquenza-theme", theme);
+    } catch {
+      // The theme still applies for this visit.
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -152,8 +162,9 @@ function App() {
       setError("Reveal end date must be on or after the start date.");
       return;
     }
-    let active = true;
+    const controller = new AbortController();
     setLoading(true);
+    setError("");
     getPhones({
       q: debouncedQuery || undefined,
       brand: brand === "All brands" ? undefined : brand,
@@ -174,9 +185,9 @@ function App() {
       sort,
       page,
       pageSize,
-    })
+    }, controller.signal)
       .then((result) => {
-        if (active) {
+        if (!controller.signal.aborted) {
           setPhones(result.items);
           setTotal(result.total);
           setError("");
@@ -186,14 +197,12 @@ function App() {
         }
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Could not load phones.");
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load phones.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [
     debouncedQuery,
     brand,
@@ -335,11 +344,24 @@ function App() {
     document.getElementById("phones")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function closePhone() {
+    detailRequest.current?.abort();
+    setSelected(null);
+  }
+
   async function openPhone(phone: Phone) {
+    detailRequest.current?.abort();
+    const controller = new AbortController();
+    detailRequest.current = controller;
     try {
-      setSelected(await getPhone(phone.slug));
+      const detail = await getPhone(phone.slug, controller.signal);
+      if (!controller.signal.aborted) setSelected(detail);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load phone details.");
+      if (!controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : "Could not load phone details.");
+      }
+    } finally {
+      if (detailRequest.current === controller) detailRequest.current = null;
     }
   }
 
@@ -832,11 +854,11 @@ function App() {
           saved={favorites.includes(selected.slug)}
           compared={compareItems.some((item) => item.slug === selected.slug)}
           compareCount={compareItems.length}
-          onClose={() => setSelected(null)}
+          onClose={closePhone}
           onSave={() => void toggleFavorite(selected.slug)}
           onCompare={() => toggleCompare(selected)}
           onOpenCompare={() => {
-            setSelected(null);
+            closePhone();
             setCompareOpen(true);
           }}
         />
@@ -850,6 +872,7 @@ function App() {
           onClear={() => setCompareItems([])}
           onClose={() => setCompareOpen(false)}
           onOpenPhone={(phone) => {
+            detailRequest.current?.abort();
             setCompareOpen(false);
             setSelected(phone);
           }}
