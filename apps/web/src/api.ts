@@ -529,4 +529,44 @@ export function toggleSavedNews(slug: string, save: boolean): Promise<void> {
   });
 }
 
+export function getAdminNewsSources(adminKey?: string): Promise<{
+  items: Array<{
+    id: number;
+    name: string;
+    website_url: string;
+    feed_url: string | null;
+    provider_type: string;
+    rights_approved: boolean;
+    enabled: boolean;
+    allow_excerpt: boolean;
+    allow_thumbnail: boolean;
+    article_count: number;
+    consecutive_failures: number;
+    last_error: string | null;
+  }>;
+}> {
+  return request("/api/news/admin/sources", {
+    headers: adminKey ? { "x-admin-key": adminKey } : {},
+  });
+}
+
+export function updateAdminNewsSource(
+  id: number,
+  patch: { rightsApproved?: boolean; enabled?: boolean; allowExcerpt?: boolean; allowThumbnail?: boolean },
+  adminKey?: string,
+): Promise<unknown> {
+  return request(`/api/news/admin/sources/${id}`, {
+    method: "PATCH",
+    headers: adminKey ? { "x-admin-key": adminKey } : {},
+    body: JSON.stringify(patch),
+  });
+}
+
+export function triggerNewsRefresh(adminKey?: string): Promise<{ jobId: string; status: string }> {
+  return request("/api/news/admin/refresh", {
+    method: "POST",
+    headers: adminKey ? { "x-admin-key": adminKey } : {},
+  });
+}
+
 export type { Accessory, Phone };

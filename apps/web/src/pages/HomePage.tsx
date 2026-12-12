@@ -7,14 +7,15 @@ import {
   Camera,
   ChevronRight,
   Gamepad2,
+  Newspaper,
   Search,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Wifi,
 } from "lucide-react";
-import type { Phone } from "@mobiquenza/contracts";
-import { getPhones } from "../api.js";
+import type { NewsArticle, Phone } from "@mobiquenza/contracts";
+import { getNewsArticles, getPhones } from "../api.js";
 import { useAppState } from "../context/AppStateContext.js";
 import { PhoneCard, PhoneCardSkeleton } from "../components/phones/PhoneCard.js";
 import { formatPriceInr, t } from "../utils/format.js";
@@ -25,6 +26,7 @@ export function HomePage() {
   const reduceMotion = useReducedMotion();
   const [heroQuery, setHeroQuery] = useState("");
   const [latestPhones, setLatestPhones] = useState<Phone[]>([]);
+  const [latestNews, setLatestNews] = useState<NewsArticle[]>([]);
   const [loadingLatest, setLoadingLatest] = useState(true);
 
   useEffect(() => {
@@ -36,6 +38,11 @@ export function HomePage() {
       .finally(() => {
         if (active) setLoadingLatest(false);
       });
+    getNewsArticles({ pageSize: 5 })
+      .then((res) => {
+        if (active) setLatestNews(res.items);
+      })
+      .catch(() => undefined);
     return () => { active = false; };
   }, []);
 
@@ -240,6 +247,40 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      {/* What's happening in tech */}
+      <section className="page-section">
+        <div className="container">
+          <div className="section-head">
+            <div>
+              <h2>What&apos;s happening in tech</h2>
+              <p>Rights-approved smartphone, chipset, and Indian telecom coverage from MOBIQUENZA Pulse.</p>
+            </div>
+            <Link to="/news" className="btn btn-secondary">
+              View All News <ChevronRight size={15} />
+            </Link>
+          </div>
+          {latestNews.length > 0 ? (
+            <div className="bento-grid">
+              {latestNews.map((article) => (
+                <a key={article.id} href={article.canonicalUrl} target="_blank" rel="noreferrer" className="bento-tile">
+                  <span style={{ fontSize: 11.5, color: "var(--brand)", fontWeight: 700 }}>{article.sourceName}</span>
+                  <strong>{article.title}</strong>
+                  <span>{article.publishedAt ? new Date(article.publishedAt).toLocaleDateString("en-IN") : "Date unverified"}</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div className="surface-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Newspaper size={20} style={{ color: "var(--brand)" }} />
+                <span>Approved publisher feeds are staged in MOBIQUENZA Pulse and activate once publisher terms are verified.</span>
+              </div>
+              <Link to="/news" className="btn btn-ghost">Explore Pulse Registry <ArrowRight size={14} /></Link>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Recently Viewed */}
       {recentlyViewed.length > 0 && (

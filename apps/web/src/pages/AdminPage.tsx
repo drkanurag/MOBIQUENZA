@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { getAdminOverview, getOfferAnalytics, updateReportStatus, updateReviewStatus } from "../api.js";
+import {
+  getAdminNewsSources,
+  getAdminOverview,
+  getOfferAnalytics,
+  triggerNewsRefresh,
+  updateAdminNewsSource,
+  updateReportStatus,
+  updateReviewStatus,
+} from "../api.js";
 import { useAppState } from "../context/AppStateContext.js";
 
 export function AdminPage() {
@@ -7,6 +15,7 @@ export function AdminPage() {
   const [adminKey, setAdminKey] = useState("");
   const [overview, setOverview] = useState<Awaited<ReturnType<typeof getAdminOverview>> | null>(null);
   const [clicks, setClicks] = useState<Array<{ retailer: string; clicks: number }>>([]);
+  const [newsSources, setNewsSources] = useState<Awaited<ReturnType<typeof getAdminNewsSources>>["items"]>([]);
   const [error, setError] = useState("");
 
   function load() {
@@ -15,6 +24,7 @@ export function AdminPage() {
       .then(setOverview)
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load admin overview"));
     getOfferAnalytics().then((r) => setClicks(r.items)).catch(() => undefined);
+    getAdminNewsSources(adminKey || undefined).then((r) => setNewsSources(r.items)).catch(() => undefined);
   }
 
   useEffect(() => {
@@ -175,6 +185,65 @@ export function AdminPage() {
                     <tr key={log.id}>
                       <th>{log.action} · {log.targetType}:{log.targetId}</th>
                       <td>{log.actorEmail} ({log.actorRole}) · {log.createdAt}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {newsSources.length > 0 && (
+            <section className="surface-card">
+              <div className="section-head" style={{ marginBottom: 12 }}>
+                <h2 style={{ margin: 0 }}>News Publisher Registry ({newsSources.length})</h2>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => void triggerNewsRefresh(adminKey || undefined).then(() => load())}
+                >
+                  Trigger Approved Feed Refresh
+                </button>
+              </div>
+              <table className="spec-table">
+                <tbody>
+                  {newsSources.map((src) => (
+                    <tr key={src.id}>
+                      <th>{src.name} ({src.provider_type})</th>
+                      <td>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                          <span>Rights: {src.rights_approved ? "Approved" : "Pending"}</span>
+                          <span>Enabled: {src.enabled ? "Yes" : "No"}</span>
+                          <span>Articles: {src.article_count}</span>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            style={{ padding: "4px 10px", fontSize: 12 }}
+                            onClick={() =>
+                              void updateAdminNewsSource(
+                                src.id,
+                                { rightsApproved: !src.rights_approved },
+                                adminKey || undefined,
+                              ).then(load)
+                            }
+                          >
+                            {src.rights_approved ? "Revoke Rights" : "Approve Rights"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            style={{ padding: "4px 10px", fontSize: 12 }}
+                            onClick={() =>
+                              void updateAdminNewsSource(
+                                src.id,
+                                { enabled: !src.enabled },
+                                adminKey || undefined,
+                              ).then(load)
+                            }
+                          >
+                            {src.enabled ? "Disable" : "Enable"}
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
