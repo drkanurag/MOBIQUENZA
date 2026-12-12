@@ -9,6 +9,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "fastify": "^5.0.0",
     "pg": "^8.13.0"
   },

@@ -41,7 +41,7 @@ export function AdminPage() {
           <div className="bento-tile"><strong>Total Phones</strong><span className="tabular">{statistics.totalPhones.toLocaleString()}</span></div>
           <div className="bento-tile"><strong>Total Brands</strong><span className="tabular">{statistics.totalBrands}</span></div>
           <div className="bento-tile"><strong>Specifications</strong><span className="tabular">{statistics.specificationCount.toLocaleString()}</span></div>
-          <div className="bento-tile"><strong>Verified 5G Models</strong><span className="tabular">{statistics.phones5gSupported.toLocaleString()}</span></div>
+          <div className="bento-tile"><strong>Models Listed With 5G</strong><span className="tabular">{statistics.phones5gSupported.toLocaleString()}</span></div>
         </div>
       )}
 

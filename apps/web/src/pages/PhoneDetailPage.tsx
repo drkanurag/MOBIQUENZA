@@ -84,10 +84,12 @@ export function PhoneDetailPage() {
   const [reviewRating, setReviewRating] = useState(5);
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     setError("");
-    getPhone(slug)
+    getPhone(slug, controller.signal)
       .then((data) => {
+        if (controller.signal.aborted) return;
         setPhone(data);
         setPhotoMode(data.rearPhotoUrl ? "rear" : "product");
         recordRecentlyViewed({
@@ -103,16 +105,23 @@ export function PhoneDetailPage() {
         });
         document.title = `${data.brand} ${data.model} — Specs & Price | MOBIQUENZA`;
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Phone not found"))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Phone not found");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [slug]);
 
   useEffect(() => {
     if (!phone) return;
+    const controller = new AbortController();
     getRetailerLinks(`${phone.brand} ${phone.model}`).then(setRetailerLinks).catch(() => undefined);
-    getPhoneOffers(phone.slug).then((r) => setOffers(r.items)).catch(() => undefined);
+    getPhoneOffers(phone.slug, controller.signal).then((r) => setOffers(r.items)).catch(() => undefined);
     getAccessoryCompatibility(phone.slug).then((r) => setAccessories(r.items)).catch(() => undefined);
-    getSimilarPhones(phone.slug).then((r) => setSimilar(r.items)).catch(() => undefined);
+    getSimilarPhones(phone.slug, controller.signal).then((r) => setSimilar(r.items)).catch(() => undefined);
     getPhoneReviews(phone.slug).then((r) => setReviews(r.items)).catch(() => undefined);
   }, [phone?.slug]);
 
@@ -171,7 +180,7 @@ export function PhoneDetailPage() {
       showToast("Enter a valid target price in INR (>= 1000).");
       return;
     }
-    await createPriceAlert(session.token, phone!.slug, target);
+    await createPriceAlert(phone!.slug, target);
     setAlertPrice("");
     showToast(`Price alert set for ${formatPriceInr(target)}`);
   }

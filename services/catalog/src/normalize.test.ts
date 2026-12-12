@@ -2,9 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   normalize5G,
+  normalizeBooleanFeature,
+  normalizeChargingProtocol,
+  normalizeDisplayTech,
+  normalizeEsim,
+  normalizeExpandableStorage,
+  normalizeHeadphoneJack,
   normalizeLifecycle,
+  normalizeNfc,
+  normalizeOis,
   normalizePriceType,
   normalizeRetailAvailability,
+  normalizeReverseCharging,
+  normalizeUsbConnector,
+  normalizeWaterResistance,
+  normalizeWirelessCharging,
   parseBatteryMah,
   parseChargingWatts,
   parseDisplayInches,
@@ -54,5 +66,29 @@ test("normalizes price types, lifecycle, and retail availability", () => {
   assert.equal(normalizePriceType(29999, "India launch price, as labelled by source"), "official_launch");
   assert.equal(normalizePriceType(null, "Source price unavailable"), "unknown");
   assert.equal(normalizeLifecycle(2024, "2024-08-03", "GSMArena", "Not established"), "launched");
+  assert.equal(
+    normalizeLifecycle(2024, "2024-08-03", "GSMArena", "Discontinued status not established"),
+    "launched",
+  );
+  assert.equal(normalizeLifecycle(2023, "2023-05-01", "GSMArena", "Discontinued"), "discontinued");
   assert.equal(normalizeRetailAvailability("Not established; historical models retained"), "unknown");
+});
+
+test("normalizes boolean and hardware features accurately", () => {
+  assert.equal(normalizeBooleanFeature("Not supported"), "not_supported");
+  assert.equal(normalizeBooleanFeature("No"), "not_supported");
+  assert.equal(normalizeBooleanFeature("Yes"), "supported");
+  assert.equal(normalizeBooleanFeature("Not specified"), "unknown");
+  assert.equal(normalizeNfc("Yes (market/region dependent)"), "supported");
+  assert.equal(normalizeEsim("Dual SIM (Nano-SIM + eSIM)"), "supported");
+  assert.equal(normalizeWirelessCharging("50W wireless"), "supported");
+  assert.equal(normalizeReverseCharging("10W reverse wireless"), "supported");
+  assert.equal(normalizeHeadphoneJack("3.5mm jack"), "supported");
+  assert.equal(normalizeHeadphoneJack("No"), "not_supported");
+  assert.equal(normalizeExpandableStorage("microSDXC (dedicated slot)"), "supported");
+  assert.equal(normalizeOis("50 MP, f/1.8, OIS"), "supported");
+  assert.equal(normalizeWaterResistance("IP68 dust/water resistant"), "supported");
+  assert.equal(normalizeUsbConnector("USB Type-C 3.2"), "USB-C");
+  assert.equal(normalizeDisplayTech("LTPO AMOLED, 120Hz"), "LTPO AMOLED");
+  assert.equal(normalizeChargingProtocol("80W wired, PD, PPS"), "USB PD / PPS");
 });

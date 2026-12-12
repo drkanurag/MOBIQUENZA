@@ -168,7 +168,7 @@ export function ComparePage() {
       return;
     }
     if (phones.length < 2) return;
-    await saveComparison(session.token, phones.map((p) => p.model).join(" vs "), phones.map((p) => p.slug));
+    await saveComparison(phones.map((p) => p.model).join(" vs "), phones.map((p) => p.slug));
     showToast("Comparison saved to your account");
   }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Grid2X2, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import type { Phone, PhoneSortOption } from "@mobiquenza/contracts";
 import { getPhones } from "../api.js";
@@ -7,6 +7,7 @@ import { useAppState } from "../context/AppStateContext.js";
 import { PhoneCard, PhoneCardSkeleton, type CardViewMode } from "../components/phones/PhoneCard.js";
 
 export function PhonesPage() {
+  const { brand: routeBrand } = useParams<{ brand?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { brands: allBrands } = useAppState();
   const [phones, setPhones] = useState<Phone[]>([]);
@@ -20,12 +21,17 @@ export function PhonesPage() {
   const selectedBrands = useMemo(() => {
     const single = searchParams.get("brand");
     const multi = searchParams.get("brands");
+    const resolvedRouteBrand = routeBrand
+      ? allBrands.find((b) => b.toLowerCase() === decodeURIComponent(routeBrand).toLowerCase()) ??
+        decodeURIComponent(routeBrand)
+      : null;
     const list = [
+      ...(resolvedRouteBrand ? [resolvedRouteBrand] : []),
       ...(single ? [single] : []),
       ...(multi ? multi.split(",").filter(Boolean) : []),
     ];
     return Array.from(new Set(list));
-  }, [searchParams]);
+  }, [routeBrand, allBrands, searchParams]);
 
   const page = Math.max(1, Number(searchParams.get("page") ?? 1) || 1);
   const sort = (searchParams.get("sort") as PhoneSortOption) || "newest";

@@ -30,6 +30,7 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
+    credentials: "same-origin",
     headers: {
       ...(init?.body !== undefined ? { "content-type": "application/json" } : {}),
       ...(init?.headers ?? {}),
@@ -121,12 +122,12 @@ export function getLaunchReview(page: number, pageSize: number): Promise<LaunchR
   return request(`/api/catalog/launch-review?page=${page}&pageSize=${pageSize}`);
 }
 
-export function getPhone(slug: string): Promise<PhoneDetail> {
-  return request(`/api/catalog/phones/${encodeURIComponent(slug)}`);
+export function getPhone(slug: string, signal?: AbortSignal): Promise<PhoneDetail> {
+  return request(`/api/catalog/phones/${encodeURIComponent(slug)}`, { signal });
 }
 
-export function getSimilarPhones(slug: string): Promise<{ items: Phone[] }> {
-  return request(`/api/catalog/phones/${encodeURIComponent(slug)}/similar`);
+export function getSimilarPhones(slug: string, signal?: AbortSignal): Promise<{ items: Phone[] }> {
+  return request(`/api/catalog/phones/${encodeURIComponent(slug)}/similar`, { signal });
 }
 
 export function comparePhones(slugs: string[]): Promise<PhoneCompareResponse> {
@@ -180,8 +181,8 @@ export function getAccessoryCompatibility(phoneSlug?: string): Promise<{ items: 
   return request(`/api/catalog/accessories/compatibility${q}`);
 }
 
-export function getPhoneReviews(slug: string): Promise<{ items: PhoneReview[] }> {
-  return request(`/api/catalog/phones/${encodeURIComponent(slug)}/reviews`);
+export function getPhoneReviews(slug: string, signal?: AbortSignal): Promise<{ items: PhoneReview[] }> {
+  return request(`/api/catalog/phones/${encodeURIComponent(slug)}/reviews`, { signal });
 }
 
 export function submitPhoneReview(
@@ -247,19 +248,64 @@ export function getAdminOverview(adminKey?: string): Promise<{
     missingPhoto: number;
     unknown5g: number;
     missingManufacturerUrl: number;
+    verifiedPhones?: number;
   };
   recentReports: Array<{
     id: number;
     phoneSlug: string;
     fieldName: string;
     reportedIssue: string;
+    suggestedValue?: string | null;
+    status: string;
+    createdAt: string;
+  }>;
+  pendingReviews?: Array<{
+    id: number;
+    phoneSlug: string;
+    authorLabel: string;
+    title: string;
+    body: string;
+    overall: number;
     status: string;
     createdAt: string;
   }>;
   topSearches: Array<{ query: string; searchCount: number }>;
+  auditLogs?: Array<{
+    id: number;
+    actorEmail: string;
+    actorRole: string;
+    action: string;
+    targetType: string;
+    targetId: string;
+    createdAt: string;
+  }>;
 }> {
   return request("/api/catalog/admin/overview", {
     headers: adminKey ? { "x-admin-key": adminKey } : {},
+  });
+}
+
+export function updateReportStatus(
+  id: number,
+  status: "open" | "resolved" | "dismissed",
+  adminKey?: string,
+): Promise<{ id: number; status: string }> {
+  return request(`/api/catalog/admin/reports/${id}`, {
+    method: "PATCH",
+    headers: adminKey ? { "x-admin-key": adminKey } : {},
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function updateReviewStatus(
+  id: number,
+  status: "published" | "pending" | "rejected",
+  adminKey?: string,
+): Promise<{ id: number; status: string }> {
+  return request(`/api/catalog/admin/reviews/${id}`, {
+    method: "PATCH",
+    headers: adminKey ? { "x-admin-key": adminKey } : {},
+    body: JSON.stringify({ status }),
   });
 }
 
@@ -268,23 +314,32 @@ export async function getRetailerLinks(query: string): Promise<RetailerLink[]> {
   return result.links;
 }
 
-export function getPhoneOffers(slug: string): Promise<{ items: RetailerOffer[] }> {
-  return request(`/api/offers/phone/${encodeURIComponent(slug)}`);
+export function getPhoneOffers(slug: string, signal?: AbortSignal): Promise<{ items: RetailerOffer[] }> {
+  return request(`/api/offers/phone/${encodeURIComponent(slug)}`, { signal });
 }
 
-export function getPriceHistory(slug: string, days = 90): Promise<{
+export function getPriceHistory(slug: string, days = 90, signal?: AbortSignal): Promise<{
   items: PriceHistoryPoint[];
   summary: { lowest: number; highest: number; average: number; latest: number } | null;
 }> {
-  return request(`/api/offers/price-history/${encodeURIComponent(slug)}?days=${days}`);
+  return request(`/api/offers/price-history/${encodeURIComponent(slug)}?days=${days}`, { signal });
 }
 
 export function getOfferAnalytics(): Promise<{ items: Array<{ retailer: string; clicks: number }> }> {
   return request("/api/offers/analytics");
 }
 
-export type Account = { id: string; email: string };
-export type Session = { token: string; user: Account };
+export type Account = {
+  id: string;
+  email: string;
+  role: "customer" | "editor" | "moderator" | "administrator";
+  emailVerified?: boolean;
+};
+export type Session = { user: Account };
+
+export function getSession(): Promise<Session> {
+  return request("/api/auth/me");
+}
 
 export function authenticate(email: string, password: string, mode: "login" | "register"): Promise<Session> {
   return request(`/api/auth/${mode}`, {
@@ -293,63 +348,78 @@ export function authenticate(email: string, password: string, mode: "login" | "r
   });
 }
 
-export function logoutAccount(token: string): Promise<void> {
-  return request("/api/auth/logout", {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-  });
+export function logoutAccount(): Promise<void> {
+  return request("/api/auth/logout", { method: "POST" });
 }
 
-export function exportAccountData(token: string): Promise<unknown> {
-  return request("/api/auth/export", { headers: { authorization: `Bearer ${token}` } });
+export function logoutAllDevices(): Promise<void> {
+  return request("/api/auth/logout-all", { method: "POST" });
 }
 
-export function deleteAccount(token: string): Promise<void> {
-  return request("/api/auth/account", {
-    method: "DELETE",
-    headers: { authorization: `Bearer ${token}` },
-  });
+export function exportAccountData(): Promise<unknown> {
+  return request("/api/auth/export");
 }
 
-export function getFavorites(token: string): Promise<{ items: string[] }> {
-  return request("/api/auth/favorites", { headers: { authorization: `Bearer ${token}` } });
+export function deleteAccount(): Promise<void> {
+  return request("/api/auth/account", { method: "DELETE" });
 }
 
-export function updateFavorite(token: string, slug: string, save: boolean): Promise<void> {
+export function getFavorites(): Promise<{ items: string[] }> {
+  return request("/api/auth/favorites");
+}
+
+export function updateFavorite(slug: string, save: boolean): Promise<void> {
   return request(`/api/auth/favorites/${encodeURIComponent(slug)}`, {
     method: save ? "POST" : "DELETE",
-    headers: { authorization: `Bearer ${token}` },
   });
 }
 
-export function getSavedComparisons(token: string): Promise<{ items: Array<{ id: string; title: string; slugs: string[]; createdAt: string }> }> {
-  return request("/api/auth/comparisons", { headers: { authorization: `Bearer ${token}` } });
+export function getSavedComparisons(): Promise<{ items: Array<{ id: string; title: string; slugs: string[]; createdAt: string }> }> {
+  return request("/api/auth/comparisons");
 }
 
-export function saveComparison(token: string, title: string, slugs: string[]): Promise<{ id: string; title: string; slugs: string[] }> {
+export function saveComparison(title: string, slugs: string[]): Promise<{ id: string; title: string; slugs: string[] }> {
   return request("/api/auth/comparisons", {
     method: "POST",
-    headers: { authorization: `Bearer ${token}` },
     body: JSON.stringify({ title, slugs }),
   });
 }
 
-export function getPriceAlerts(token: string): Promise<{ items: Array<{ id: string; phoneSlug: string; targetPriceInr: number; active: boolean; createdAt: string }> }> {
-  return request("/api/auth/alerts", { headers: { authorization: `Bearer ${token}` } });
+export function getPriceAlerts(): Promise<{ items: Array<{ id: string; phoneSlug: string; targetPriceInr: number; active: boolean; createdAt: string }> }> {
+  return request("/api/auth/alerts");
 }
 
-export function createPriceAlert(token: string, phoneSlug: string, targetPriceInr: number): Promise<{ id: string }> {
+export function createPriceAlert(phoneSlug: string, targetPriceInr: number): Promise<{ id: string }> {
   return request("/api/auth/alerts", {
     method: "POST",
-    headers: { authorization: `Bearer ${token}` },
     body: JSON.stringify({ phoneSlug, targetPriceInr }),
   });
 }
 
-export function deletePriceAlert(token: string, id: string): Promise<void> {
+export function deletePriceAlert(id: string): Promise<void> {
   return request(`/api/auth/alerts/${encodeURIComponent(id)}`, {
     method: "DELETE",
-    headers: { authorization: `Bearer ${token}` },
+  });
+}
+
+export function getUserPreferences(): Promise<{
+  preferredBrands: string[];
+  preferredBudgetInr: number | null;
+  currentPhoneSlug: string | null;
+  emailAlertsEnabled: boolean;
+}> {
+  return request("/api/auth/preferences");
+}
+
+export function updateUserPreferences(prefs: {
+  preferredBrands: string[];
+  preferredBudgetInr: number | null;
+  currentPhoneSlug: string | null;
+  emailAlertsEnabled: boolean;
+}): Promise<typeof prefs> {
+  return request("/api/auth/preferences", {
+    method: "PUT",
+    body: JSON.stringify(prefs),
   });
 }
 

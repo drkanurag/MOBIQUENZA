@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { CatalogStatistics, Phone } from "@mobiquenza/contracts";
-import { ApiError, getBrands, getFavorites, getStatistics, logoutAccount, updateFavorite } from "../api.js";
+import { ApiError, getBrands, getFavorites, getSession, getStatistics, logoutAccount, updateFavorite } from "../api.js";
 import type { Session } from "../api.js";
 import type { Lang } from "../utils/format.js";
 
@@ -49,14 +49,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() =>
     window.localStorage.getItem("mobiquenza-lang") === "hi" ? "hi" : "en",
   );
-  const [session, setSession] = useState<Session | null>(() => {
-    try {
-      const raw = window.localStorage.getItem("mobiquenza-session");
-      return raw ? (JSON.parse(raw) as Session) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [session, setSession] = useState<Session | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [compareItems, setCompareItems] = useState<CompareMeta[]>(() => {
@@ -104,12 +97,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      if (session) window.localStorage.setItem("mobiquenza-session", JSON.stringify(session));
-      else window.localStorage.removeItem("mobiquenza-session");
+      window.localStorage.removeItem("mobiquenza-session");
     } catch {
-      // ignore storage errors
+      // ignore
     }
-  }, [session]);
+    getSession()
+      .then((res) => setSession(res))
+      .catch(() => setSession(null));
+  }, []);
 
   useEffect(() => {
     try {
@@ -152,7 +147,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setFavorites([]);
       return;
     }
-    getFavorites(session.token)
+    getFavorites()
       .then((res) => setFavorites(res.items))
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) setSession(null);
@@ -161,7 +156,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     if (session) {
-      await logoutAccount(session.token).catch(() => undefined);
+      await logoutAccount().catch(() => undefined);
     }
     setSession(null);
     showToast("Signed out.");
@@ -174,7 +169,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     const save = !favorites.includes(slug);
     try {
-      await updateFavorite(session.token, slug, save);
+      await updateFavorite(slug, save);
       setFavorites((curr) => (save ? [...curr, slug] : curr.filter((s) => s !== slug)));
       showToast(save ? "Saved to favorites" : "Removed from favorites");
     } catch (err) {
@@ -217,7 +212,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     <AppStateContext.Provider
       value={{
         theme,
-        toggleTheme: () => setTheme((c) => (c === "dark" ? "light" : "dark")),
+        toggleTheme: () => {
+          const next = theme === "dark" ? "light" : "dark";
+          const docWithTransition = document as Document & {
+            startViewTransition?: (cb: () => void) => void;
+          };
+          if (
+            typeof docWithTransition.startViewTransition === "function" &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            docWithTransition.startViewTransition(() => setTheme(next));
+          } else {
+            setTheme(next);
+          }
+        },
         lang,
         toggleLang: () => setLang((c) => (c === "en" ? "hi" : "en")),
         session,

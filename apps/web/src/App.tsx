@@ -17,6 +17,7 @@ import { LaunchesPage } from "./pages/LaunchesPage.js";
 import { GuidesPage } from "./pages/GuidesPage.js";
 import { AccountPage } from "./pages/AccountPage.js";
 import { AdminPage } from "./pages/AdminPage.js";
+import { NotFoundPage } from "./pages/NotFoundPage.js";
 
 function AppShell() {
   const { toast } = useAppState();
@@ -41,7 +42,7 @@ function AppShell() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/account/*" element={<AccountPage />} />
           <Route path="/admin" element={<AdminPage />} />
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
       <Footer />
