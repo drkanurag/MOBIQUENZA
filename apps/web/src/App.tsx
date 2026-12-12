@@ -11,6 +11,7 @@ import {
   ApiError,
   authenticate,
   getBrands,
+  getCatalogStatistics,
   getFavorites,
   getPhone,
   getPhones,
@@ -104,7 +105,12 @@ function App() {
     }
   });
   const [compareOpen, setCompareOpen] = useState(false);
-  const [catalogTotal, setCatalogTotal] = useState<number | null>(null);
+  const [catalogStats, setCatalogStats] = useState<{
+    totalPhones: number;
+    totalBrands: number;
+    earliestYear: number | null;
+    latestYear: number | null;
+  } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [authOpen, setAuthOpen] = useState(false);
@@ -191,9 +197,6 @@ function App() {
           setPhones(result.items);
           setTotal(result.total);
           setError("");
-          if (!debouncedQuery && brand === "All brands" && year === "All years" && !dateFrom && !dateTo && parsedPriceMin === undefined && parsedPriceMax === undefined && !ramMin && !storageMin && !batteryMin && !refreshRateMin && !network5g && !os && !hasPhoto && !hasRearPhoto) {
-            setCatalogTotal(result.total);
-          }
         }
       })
       .catch((cause: unknown) => {
@@ -233,6 +236,22 @@ function App() {
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : "Could not load brands.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getCatalogStatistics()
+      .then((stats) => {
+        if (active) {
+          setCatalogStats(stats);
+        }
+      })
+      .catch(() => {
+        // The catalogue still loads; no hardcoded fallback count is shown.
       });
     return () => {
       active = false;
@@ -488,9 +507,9 @@ function App() {
               <button type="button" onClick={() => applyQuickPreset("2026")}>2026 Releases</button>
             </div>
             <div className="hero-stats">
-              <div><strong>{(catalogTotal ?? 1330).toLocaleString()}</strong><span>Catalogued models</span></div>
-              <div><strong>2022–{latestCatalogYear}</strong><span>India releases</span></div>
-              <div><strong>{brands.length || "50+"}</strong><span>Brands covered</span></div>
+              <div><strong>{catalogStats ? catalogStats.totalPhones.toLocaleString() : "—"}</strong><span>Catalogued models</span></div>
+              <div><strong>{catalogStats?.earliestYear && catalogStats.latestYear ? `${catalogStats.earliestYear}–${catalogStats.latestYear}` : "—"}</strong><span>Catalogue years</span></div>
+              <div><strong>{catalogStats ? catalogStats.totalBrands : "—"}</strong><span>Brands covered</span></div>
             </div>
           </div>
           <div className="hero-art" aria-hidden="true">

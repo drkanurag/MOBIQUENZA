@@ -1,6 +1,7 @@
 import type {
   Accessory,
   CatalogCoverageRecord,
+  CatalogStatistics,
   LaunchReviewResponse,
   Phone,
   PhoneCompareResponse,
@@ -88,6 +89,10 @@ export function getBrands(): Promise<{ items: string[] }> {
 
 export function getCatalogInfo(): Promise<{ items: CatalogCoverageRecord[] }> {
   return request("/api/catalog/catalog-info");
+}
+
+export function getCatalogStatistics(): Promise<CatalogStatistics> {
+  return request("/api/catalog/statistics");
 }
 
 export function getLaunchReview(page: number, pageSize: number): Promise<LaunchReviewResponse> {

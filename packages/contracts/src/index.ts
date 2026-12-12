@@ -89,3 +89,13 @@ export type LaunchReviewResponse = {
   pageSize: number;
   total: number;
 };
+
+export type CatalogStatistics = {
+  totalPhones: number;
+  totalBrands: number;
+  earliestYear: number | null;
+  latestYear: number | null;
+  specificationCount: number;
+  verifiedRecords: number;
+  latestCatalogueUpdate: string | null;
+};

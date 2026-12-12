@@ -34,6 +34,8 @@ async function initializeDatabase(): Promise<void> {
       manufacturer_reference_urls TEXT,
       checked_as_of DATE,
       attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
+      network_5g_status TEXT NOT NULL DEFAULT 'unknown'
+        CHECK (network_5g_status IN ('supported', 'not_supported', 'unknown')),
       search_document TSVECTOR GENERATED ALWAYS AS (
         to_tsvector('simple', brand || ' ' || model || ' ' || category || ' ' || summary || ' ' || specs::text)
       ) STORED,
@@ -53,11 +55,14 @@ async function initializeDatabase(): Promise<void> {
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS manufacturer_reference_urls TEXT;
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS checked_as_of DATE;
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS network_5g_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (network_5g_status IN ('supported', 'not_supported', 'unknown'));
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS search_document TSVECTOR GENERATED ALWAYS AS (
       to_tsvector('simple', brand || ' ' || model || ' ' || category || ' ' || summary || ' ' || specs::text)
     ) STORED;
     CREATE INDEX IF NOT EXISTS phones_brand_year_idx ON phones (brand, release_year DESC);
     CREATE INDEX IF NOT EXISTS phones_search_document_gin_idx ON phones USING GIN (search_document);
+    CREATE INDEX IF NOT EXISTS phones_5g_status_idx ON phones (network_5g_status);
     CREATE UNIQUE INDEX IF NOT EXISTS phones_source_phone_id_uidx
       ON phones (source_phone_id) WHERE source_phone_id IS NOT NULL;
     CREATE TABLE IF NOT EXISTS phone_specifications (
@@ -290,9 +295,7 @@ app.get<{
     );
   }
   if (request.query.network5g === "true") {
-    conditions.push(
-      `(COALESCE(p.attributes->>'network_support', '') ILIKE '%5G%' OR COALESCE(p.attributes->>'india_5g_bands', '') <> '')`,
-    );
+    conditions.push(`p.network_5g_status = 'supported'`);
   }
   if (os === "android") {
     conditions.push(
@@ -378,6 +381,43 @@ app.get("/catalog-info", async () => {
      FROM catalog_coverage ORDER BY ordinal`,
   );
   return { items: result.rows };
+});
+
+app.get("/statistics", async () => {
+  const stats = await pool.query<{
+    totalPhones: string;
+    totalBrands: string;
+    earliestYear: number | null;
+    latestYear: number | null;
+    specificationCount: string;
+    verifiedRecords: string;
+    latestCatalogueUpdate: string | null;
+  }>(`
+    SELECT
+      COUNT(*)::text AS "totalPhones",
+      COUNT(DISTINCT brand)::text AS "totalBrands",
+      MIN(release_year) AS "earliestYear",
+      MAX(release_year) AS "latestYear",
+      (SELECT COUNT(*)::text FROM phone_specifications) AS "specificationCount",
+      COUNT(*) FILTER (
+        WHERE checked_as_of IS NOT NULL
+          AND source_url IS NOT NULL
+          AND manufacturer_url IS NOT NULL
+      )::text AS "verifiedRecords",
+      to_char(MAX(updated_at), 'YYYY-MM-DD') AS "latestCatalogueUpdate"
+    FROM phones
+    WHERE source_phone_id IS NOT NULL
+  `);
+  const row = stats.rows[0];
+  return {
+    totalPhones: Number(row?.totalPhones ?? 0),
+    totalBrands: Number(row?.totalBrands ?? 0),
+    earliestYear: row?.earliestYear ?? null,
+    latestYear: row?.latestYear ?? null,
+    specificationCount: Number(row?.specificationCount ?? 0),
+    verifiedRecords: Number(row?.verifiedRecords ?? 0),
+    latestCatalogueUpdate: row?.latestCatalogueUpdate ?? null,
+  };
 });
 
 app.get<{

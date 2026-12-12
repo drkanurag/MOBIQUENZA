@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { loadCatalogDataset, makePhoneSlug } from "./import-data.js";
+import { loadCatalogDataset, makePhoneSlug, normalize5G } from "./import-data.js";
 
 const dataDirectory = fileURLToPath(new URL("../data/", import.meta.url));
 
@@ -28,4 +28,12 @@ test("source IDs keep product slugs unique when brand and model names collide", 
   const slugs = dataset.phones.map(makePhoneSlug);
 
   assert.equal(new Set(slugs).size, dataset.phones.length);
+});
+
+test("normalizes 5G support without false positives", () => {
+  assert.equal(normalize5G("5G: Not Supported in India", "N1 / N3"), "unknown");
+  assert.equal(normalize5G("5G: Not Supported in India", ""), "not_supported");
+  assert.equal(normalize5G("5G: Supported", ""), "supported");
+  assert.equal(normalize5G("4G Only", ""), "unknown");
+  assert.equal(normalize5G("5G, 4G", "N78"), "supported");
 });

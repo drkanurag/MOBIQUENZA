@@ -57,6 +57,23 @@ export type CatalogDataset = {
   checksum: string;
 };
 
+export type Network5GStatus = "supported" | "not_supported" | "unknown";
+
+export function normalize5G(networkSupport?: string, bands?: string): Network5GStatus {
+  const text = networkSupport?.trim().toLowerCase() ?? "";
+  const bandText = bands?.trim() ?? "";
+  const negative = /5g\s*:\s*[^,;]*(?:not supported|not available|unsupported|\bno\b)/i.test(text);
+  const positive = /5g\s*:\s*(?:supported|available|yes)\b/i.test(text);
+  const validBands = /\bn(?:1|3|5|7|8|20|28|38|40|41|77|78|79)\b/i.test(bandText);
+
+  if (negative && validBands) return "unknown";
+  if (negative) return "not_supported";
+  if (positive || validBands) return "supported";
+  if (/^no[\s,;-]*5g\b/i.test(text) || /\bno 5g\b/i.test(text)) return "not_supported";
+  if (/5g/.test(text) || validBands) return "supported";
+  return "unknown";
+}
+
 const requiredColumns = {
   "phones.csv": [
     "phone_id", "brand", "model", "india_launch_date", "launch_year",
@@ -358,6 +375,7 @@ export async function importCatalogDataset(
       const slug = makePhoneSlug(phone);
       slugByPhoneId.set(phone.phone_id, slug);
       const attributes = attributesFor(phone);
+      const network5GStatus = normalize5G(phone.network_support, phone.india_5g_bands);
       const price = phone.price_inr ? Number(phone.price_inr) : null;
       if (price !== null && !Number.isSafeInteger(price)) {
         throw new Error(`price_inr is outside the safe integer range for ${phone.phone_id}`);
@@ -385,6 +403,7 @@ export async function importCatalogDataset(
         phone.manufacturer_reference_urls || null,
         phone.checked_as_of || null,
         JSON.stringify(attributes),
+        network5GStatus,
       ];
     });
     await insertRows(
@@ -394,7 +413,7 @@ export async function importCatalogDataset(
         "slug", "source_phone_id", "brand", "model", "release_year", "category", "summary", "specs",
         "color", "manufacturer_url", "india_launch_date", "launch_date_evidence", "model_scope",
         "price_inr", "price_basis", "price_information", "market_availability_status", "source_name",
-        "source_url", "manufacturer_reference_urls", "checked_as_of", "attributes",
+        "source_url", "manufacturer_reference_urls", "checked_as_of", "attributes", "network_5g_status",
       ],
       phoneRows,
       250,
@@ -408,7 +427,8 @@ export async function importCatalogDataset(
         price_information = EXCLUDED.price_information, market_availability_status = EXCLUDED.market_availability_status,
         source_name = EXCLUDED.source_name, source_url = EXCLUDED.source_url,
         manufacturer_reference_urls = EXCLUDED.manufacturer_reference_urls,
-        checked_as_of = EXCLUDED.checked_as_of, attributes = EXCLUDED.attributes, updated_at = now()`,
+        checked_as_of = EXCLUDED.checked_as_of, attributes = EXCLUDED.attributes,
+        network_5g_status = EXCLUDED.network_5g_status, updated_at = now()`,
     );
 
     const specificationRows = dataset.specifications.map((specification, index) => {
