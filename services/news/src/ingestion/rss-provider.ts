@@ -1,4 +1,5 @@
-import { canonicalizeArticleUrl, validateExternalHttpsUrl } from "../security/url.js";
+import { XMLParser } from "fast-xml-parser";
+import { assertPublicHostname, canonicalizeArticleUrl, validateExternalHttpsUrl } from "../security/url.js";
 
 export interface IncomingNewsArticle {
   externalId?: string;
@@ -7,7 +8,8 @@ export interface IncomingNewsArticle {
   excerpt?: string;
   author?: string;
   imageUrl?: string;
-  publishedAt: string;
+  publishedAt: string | null;
+  publicationDateVerified: boolean;
 }
 
 export interface ApprovedSourceRecord {
@@ -18,38 +20,95 @@ export interface ApprovedSourceRecord {
   enabled: boolean;
   allow_excerpt: boolean;
   allow_thumbnail: boolean;
+  etag?: string | null;
+  last_modified?: string | null;
 }
 
-function decodeXmlEntities(text: string): string {
-  return text
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+const xmlParser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+  processEntities: false,
+  allowBooleanAttributes: false,
+  trimValues: true,
+});
+
+function stripHtml(text: string): string {
+  return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function extractTag(block: string, tagName: string): string | undefined {
-  const re = new RegExp(`<${tagName}[^>]*>([\\s\\S]*?)<\\/${tagName}>`, "i");
-  const match = block.match(re);
-  return match ? decodeXmlEntities(match[1] ?? "") : undefined;
+function asText(val: unknown): string | undefined {
+  if (typeof val === "string") return stripHtml(val);
+  if (typeof val === "number") return String(val);
+  if (val && typeof val === "object" && "#text" in val) {
+    const inner = (val as { "#text"?: unknown })["#text"];
+    if (typeof inner === "string") return stripHtml(inner);
+  }
+  return undefined;
 }
 
-export function parseRssOrAtomXml(xml: string, options: { allowExcerpt: boolean; allowThumbnail: boolean }): IncomingNewsArticle[] {
-  const items: IncomingNewsArticle[] = [];
-  const itemMatches = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) ?? [];
-
-  for (const block of itemMatches.slice(0, 40)) {
-    const title = extractTag(block, "title");
-    let link = extractTag(block, "link");
-    if (!link) {
-      const atomLink = block.match(/<link[^>]+href=["']([^"']+)["']/i);
-      if (atomLink?.[1]) link = atomLink[1];
+function extractLink(rawLink: unknown): string | undefined {
+  if (typeof rawLink === "string") return rawLink.trim();
+  if (Array.isArray(rawLink)) {
+    for (const item of rawLink) {
+      const found = extractLink(item);
+      if (found) return found;
     }
+  }
+  if (rawLink && typeof rawLink === "object") {
+    const obj = rawLink as Record<string, unknown>;
+    if (typeof obj["@_href"] === "string") return obj["@_href"].trim();
+    if (typeof obj["#text"] === "string") return obj["#text"].trim();
+  }
+  return undefined;
+}
+
+export async function readLimitedBody(response: Response, maxBytes = 2_000_000): Promise<string> {
+  if (!response.body) {
+    throw new Error("Response body unavailable");
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let totalBytes = 0;
+  let output = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("Feed response exceeded allowed size");
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    output += decoder.decode();
+    return output;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function parseRssOrAtomXml(
+  xml: string,
+  options: { allowExcerpt: boolean; allowThumbnail: boolean },
+): IncomingNewsArticle[] {
+  const parsed = xmlParser.parse(xml) as Record<string, unknown>;
+  const rssItems = (parsed?.rss as { channel?: { item?: unknown } } | undefined)?.channel?.item;
+  const atomEntries = (parsed?.feed as { entry?: unknown } | undefined)?.entry;
+  const rawList = rssItems ?? atomEntries;
+  if (!rawList) {
+    throw new Error("Malformed or unsupported RSS/Atom feed XML");
+  }
+
+  const entries = (Array.isArray(rawList) ? rawList : [rawList]).slice(0, 40);
+  const items: IncomingNewsArticle[] = [];
+
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") continue;
+    const rec = entry as Record<string, unknown>;
+    const title = asText(rec.title);
+    const link = extractLink(rec.link);
     if (!title || !link) continue;
 
     let canonicalUrl: string;
@@ -59,25 +118,26 @@ export function parseRssOrAtomXml(xml: string, options: { allowExcerpt: boolean;
       continue;
     }
 
-    const publishedRaw =
-      extractTag(block, "pubDate") ??
-      extractTag(block, "published") ??
-      extractTag(block, "updated");
-    const publishedAt = publishedRaw && !Number.isNaN(Date.parse(publishedRaw))
-      ? new Date(publishedRaw).toISOString()
-      : new Date().toISOString();
+    const publishedRaw = asText(rec.pubDate) ?? asText(rec.published) ?? asText(rec.updated);
+    const parsedTime = publishedRaw ? Date.parse(publishedRaw) : Number.NaN;
+    const publicationDateVerified = Number.isFinite(parsedTime);
+    const publishedAt = publicationDateVerified ? new Date(parsedTime).toISOString() : null;
 
-    const rawExcerpt = extractTag(block, "description") ?? extractTag(block, "summary");
+    const rawExcerpt = asText(rec.description) ?? asText(rec.summary);
     const excerpt = options.allowExcerpt && rawExcerpt ? rawExcerpt.slice(0, 320) : undefined;
-    const author = extractTag(block, "author") ?? extractTag(block, "dc:creator");
-    const guid = extractTag(block, "guid") ?? extractTag(block, "id");
+    const author =
+      asText(rec.author) ??
+      asText((rec.author as { name?: unknown } | undefined)?.name) ??
+      asText(rec["dc:creator"]);
+    const guid = asText(rec.guid) ?? asText(rec.id);
 
     let imageUrl: string | undefined;
     if (options.allowThumbnail) {
-      const mediaMatch = block.match(/<(?:media:content|enclosure)[^>]+url=["']([^"']+)["']/i);
-      if (mediaMatch?.[1]) {
+      const mediaObj = (rec["media:content"] ?? rec.enclosure) as Record<string, unknown> | undefined;
+      const candidateImg = typeof mediaObj?.["@_url"] === "string" ? mediaObj["@_url"] : undefined;
+      if (candidateImg) {
         try {
-          imageUrl = validateExternalHttpsUrl(mediaMatch[1]).toString();
+          imageUrl = validateExternalHttpsUrl(candidateImg).toString();
         } catch {
           imageUrl = undefined;
         }
@@ -88,6 +148,7 @@ export function parseRssOrAtomXml(xml: string, options: { allowExcerpt: boolean;
       title: title.slice(0, 240),
       url: canonicalUrl,
       publishedAt,
+      publicationDateVerified,
     };
     if (guid) article.externalId = guid;
     if (excerpt) article.excerpt = excerpt;
@@ -99,23 +160,48 @@ export function parseRssOrAtomXml(xml: string, options: { allowExcerpt: boolean;
   return items;
 }
 
-export async function fetchApprovedFeed(source: ApprovedSourceRecord): Promise<IncomingNewsArticle[]> {
+export async function fetchApprovedFeed(
+  source: ApprovedSourceRecord,
+): Promise<{ articles: IncomingNewsArticle[]; notModified?: boolean; etag?: string | null; lastModified?: string | null }> {
   if (!source.rights_approved || !source.enabled || !source.feed_url) {
-    return [];
+    return { articles: [] };
   }
   const url = validateExternalHttpsUrl(source.feed_url);
-  const res = await fetch(url, {
+  await assertPublicHostname(url.hostname);
+
+  const headers: Record<string, string> = {
+    Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+    "User-Agent": "MOBIQUENZA-NewsReader/1.0 (+https://mobiquenza.in)",
+  };
+  if (source.etag) headers["If-None-Match"] = source.etag;
+  if (source.last_modified) headers["If-Modified-Since"] = source.last_modified;
+
+  const response = await fetch(url, {
     method: "GET",
-    redirect: "manual",
+    redirect: "error",
     signal: AbortSignal.timeout(8000),
-    headers: { "User-Agent": "MOBIQUENZA-NewsBot/1.0 (+https://mobiquenza.in)" },
+    headers,
   });
-  if (!res.ok) {
-    throw new Error(`Feed fetch failed (${res.status}) for ${source.name}`);
+
+  if (response.status === 304) {
+    return { articles: [], notModified: true, etag: source.etag ?? null, lastModified: source.last_modified ?? null };
   }
-  const xml = await res.text();
-  return parseRssOrAtomXml(xml, {
+  if (!response.ok) {
+    throw new Error(`Feed fetch failed (${response.status}) for ${source.name}`);
+  }
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType && !/(xml|rss|atom|text\/plain)/i.test(contentType)) {
+    throw new Error(`Unexpected feed content-type: ${contentType}`);
+  }
+
+  const xml = await readLimitedBody(response, 2_000_000);
+  const articles = parseRssOrAtomXml(xml, {
     allowExcerpt: source.allow_excerpt,
     allowThumbnail: source.allow_thumbnail,
   });
+  return {
+    articles,
+    etag: response.headers.get("etag"),
+    lastModified: response.headers.get("last-modified"),
+  };
 }

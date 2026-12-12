@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { AppStateProvider, useAppState } from "./context/AppStateContext.js";
 import { Navbar } from "./components/layout/Navbar.js";
@@ -95,14 +96,26 @@ function AppShell() {
   );
 }
 
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter>
-        <AppStateProvider>
-          <AppShell />
-        </AppStateProvider>
-      </BrowserRouter>
-    </MotionConfig>
+    <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <AppStateProvider>
+            <AppShell />
+          </AppStateProvider>
+        </BrowserRouter>
+      </MotionConfig>
+    </QueryClientProvider>
   );
 }

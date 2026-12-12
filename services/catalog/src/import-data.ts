@@ -25,7 +25,13 @@ import {
   parseWeightGrams,
 } from "./normalize.js";
 
-const SCHEMA_IMPORT_VERSION = "v4";
+const SCHEMA_IMPORT_VERSION = "v5";
+
+export function hashSpecificationValue(value: string): string {
+  return createHash("sha256")
+    .update(value.trim().replace(/\s+/g, " "))
+    .digest("hex");
+}
 
 type CsvRow = Record<string, string>;
 
@@ -373,9 +379,14 @@ export async function importCatalogDataset(
   }
 
   const client = await pool.connect();
+  let advisoryLocked = false;
   try {
+    const lockRes = await client.query<{ locked: boolean }>("SELECT pg_try_advisory_lock($1) AS locked", [810041]);
+    advisoryLocked = lockRes.rows[0]?.locked === true;
+    if (!advisoryLocked) {
+      throw new Error("Catalog import is already running");
+    }
     await client.query("BEGIN");
-    await client.query("DELETE FROM launch_review_candidates");
     await client.query("DELETE FROM catalog_coverage");
 
     // Preserve existing stable slugs by source_phone_id so model renames never break URLs, reviews, or reports.
@@ -543,20 +554,55 @@ export async function importCatalogDataset(
       1000,
     );
 
-    // Seed baseline source_reported / unverified specification_verifications without overwriting manual verifications.
+    // Seed baseline source_reported / unverified specification_verifications and flag verified rows for review if values changed.
+    const existingVerifications = await client.query<{
+      phone_slug: string;
+      field_name: string;
+      verification_status: string;
+      value_hash: string | null;
+      verified_value: string | null;
+      evidence_url: string | null;
+    }>(
+      `SELECT phone_slug, field_name, verification_status, value_hash, verified_value, evidence_url
+       FROM specification_verifications WHERE field_name = 'general_catalogue'`,
+    );
+    const existingVerifBySlug = new Map(existingVerifications.rows.map((r) => [r.phone_slug, r]));
+
     const verificationRows = dataset.phones.map((phone) => {
       const slug = slugByPhoneId.get(phone.phone_id)!;
       const status = phone.source_url ? "source_reported" : "unverified";
-      return [slug, "general_catalogue", status, phone.source_url || null, phone.checked_as_of || null];
+      const valHash = hashSpecificationValue(summaryFor(attributesFor(phone)));
+      return [slug, "general_catalogue", status, phone.source_url || null, phone.checked_as_of || null, valHash];
     });
     await insertRows(
       client,
       "specification_verifications",
-      ["phone_slug", "field_name", "verification_status", "evidence_url", "verified_at"],
+      ["phone_slug", "field_name", "verification_status", "evidence_url", "verified_at", "value_hash"],
       verificationRows,
       500,
       "ON CONFLICT (phone_slug, field_name) DO NOTHING",
     );
+
+    for (const phone of dataset.phones) {
+      const slug = slugByPhoneId.get(phone.phone_id)!;
+      const prev = existingVerifBySlug.get(slug);
+      if (prev && prev.value_hash && ["officially_verified", "independently_verified", "multiple_sources"].includes(prev.verification_status)) {
+        const nextHash = hashSpecificationValue(summaryFor(attributesFor(phone)));
+        if (nextHash !== prev.value_hash) {
+          await client.query(
+            `INSERT INTO specification_verification_history (phone_slug, field_name, previous_status, previous_value, evidence_url)
+             VALUES ($1, 'general_catalogue', $2, $3, $4)`,
+            [slug, prev.verification_status, prev.verified_value, prev.evidence_url],
+          );
+          await client.query(
+            `UPDATE specification_verifications
+             SET requires_review = TRUE, value_hash = $2
+             WHERE phone_slug = $1 AND field_name = 'general_catalogue'`,
+            [slug, nextHash],
+          );
+        }
+      }
+    }
 
     const variantRows: unknown[][] = [];
     for (const phone of dataset.phones) {
@@ -580,6 +626,10 @@ export async function importCatalogDataset(
         price,
         priceType,
         availability,
+        phone.source_url || null,
+        "unverified",
+        false,
+        false,
       ]);
     }
     await insertRows(
@@ -597,6 +647,10 @@ export async function importCatalogDataset(
         "price_inr",
         "price_type",
         "availability",
+        "evidence_url",
+        "verification_status",
+        "configuration_verified",
+        "price_variant_verified",
       ],
       variantRows,
       500,
@@ -606,9 +660,11 @@ export async function importCatalogDataset(
         model_number = COALESCE(EXCLUDED.model_number, phone_variants.model_number),
         price_inr = COALESCE(EXCLUDED.price_inr, phone_variants.price_inr),
         price_type = EXCLUDED.price_type,
-        availability = EXCLUDED.availability`,
+        availability = EXCLUDED.availability,
+        evidence_url = COALESCE(phone_variants.evidence_url, EXCLUDED.evidence_url)`,
     );
 
+    await client.query("DELETE FROM launch_review_candidates");
     const reviewRows = dataset.reviewCandidates.map((candidate) => [
       candidate.model,
       Number(candidate.catalogue_year),
@@ -658,6 +714,9 @@ export async function importCatalogDataset(
     await client.query("ROLLBACK");
     throw error;
   } finally {
+    if (advisoryLocked) {
+      await client.query("SELECT pg_advisory_unlock($1)", [810041]).catch(() => undefined);
+    }
     client.release();
   }
 

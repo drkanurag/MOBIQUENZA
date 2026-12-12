@@ -33,8 +33,16 @@ function validateAdminKey(provided: unknown): boolean {
 
 const ADMIN_ROLES = new Set(["administrator", "editor", "moderator"]);
 
+function hasValidInternalTrust(request: FastifyRequest): boolean {
+  const internalSecret = process.env.INTERNAL_SERVICE_SECRET?.trim();
+  if (!internalSecret) return true;
+  const provided = request.headers["x-internal-secret"];
+  return typeof provided === "string" && safeEqual(provided, internalSecret);
+}
+
 function isAuthorizedAdmin(request: FastifyRequest, allowedRoles = ADMIN_ROLES): boolean {
   if (validateAdminKey(request.headers["x-admin-key"])) return true;
+  if (!hasValidInternalTrust(request)) return false;
   const role = request.headers["x-user-role"];
   const userId = request.headers["x-user-id"];
   return typeof userId === "string" && userId.length > 0 && typeof role === "string" && allowedRoles.has(role);
@@ -158,6 +166,7 @@ async function initializeDatabase(): Promise<void> {
     CREATE INDEX IF NOT EXISTS phones_search_document_gin_idx ON phones USING GIN (search_document);
     CREATE INDEX IF NOT EXISTS phones_model_trgm_idx ON phones USING GIN (model gin_trgm_ops);
     CREATE INDEX IF NOT EXISTS phones_brand_trgm_idx ON phones USING GIN (brand gin_trgm_ops);
+    CREATE INDEX IF NOT EXISTS phones_combined_name_idx ON phones USING GIN ((brand || ' ' || model) gin_trgm_ops);
     CREATE INDEX IF NOT EXISTS phones_5g_status_idx ON phones (network_5g_status);
     CREATE INDEX IF NOT EXISTS phones_price_type_idx ON phones (price_type);
     CREATE INDEX IF NOT EXISTS phones_lifecycle_idx ON phones (lifecycle_status);
@@ -271,7 +280,22 @@ async function initializeDatabase(): Promise<void> {
       evidence_url TEXT,
       verified_at TIMESTAMPTZ,
       verification_notes TEXT,
+      verified_value TEXT,
+      value_hash TEXT,
+      requires_review BOOLEAN NOT NULL DEFAULT FALSE,
       UNIQUE (phone_slug, field_name)
+    );
+    ALTER TABLE specification_verifications ADD COLUMN IF NOT EXISTS verified_value TEXT;
+    ALTER TABLE specification_verifications ADD COLUMN IF NOT EXISTS value_hash TEXT;
+    ALTER TABLE specification_verifications ADD COLUMN IF NOT EXISTS requires_review BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE TABLE IF NOT EXISTS specification_verification_history (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      phone_slug TEXT NOT NULL REFERENCES phones(slug) ON DELETE CASCADE,
+      field_name TEXT NOT NULL,
+      previous_status TEXT,
+      previous_value TEXT,
+      evidence_url TEXT,
+      changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE TABLE IF NOT EXISTS admin_audit_log (
       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -297,9 +321,57 @@ async function initializeDatabase(): Promise<void> {
       price_inr INTEGER,
       price_type TEXT NOT NULL DEFAULT 'unknown',
       availability TEXT NOT NULL DEFAULT 'unknown',
+      evidence_url TEXT,
+      verification_status TEXT NOT NULL DEFAULT 'unverified',
+      configuration_verified BOOLEAN NOT NULL DEFAULT FALSE,
+      price_variant_verified BOOLEAN NOT NULL DEFAULT FALSE,
       UNIQUE (phone_slug, variant_key)
     );
+    ALTER TABLE phone_variants ADD COLUMN IF NOT EXISTS evidence_url TEXT;
+    ALTER TABLE phone_variants ADD COLUMN IF NOT EXISTS verification_status TEXT NOT NULL DEFAULT 'unverified';
+    ALTER TABLE phone_variants ADD COLUMN IF NOT EXISTS configuration_verified BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE phone_variants ADD COLUMN IF NOT EXISTS price_variant_verified BOOLEAN NOT NULL DEFAULT FALSE;
     CREATE INDEX IF NOT EXISTS phone_variants_slug_idx ON phone_variants (phone_slug);
+    CREATE TABLE IF NOT EXISTS phone_software_support (
+      phone_slug TEXT PRIMARY KEY REFERENCES phones(slug) ON DELETE CASCADE,
+      launch_os TEXT,
+      promised_os_upgrades INTEGER,
+      security_support_until DATE,
+      latest_documented_os TEXT,
+      latest_documented_patch DATE,
+      source_url TEXT,
+      verified_at TIMESTAMPTZ,
+      notes TEXT
+    );
+    CREATE TABLE IF NOT EXISTS accessory_products (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      slug TEXT NOT NULL UNIQUE,
+      brand TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      description TEXT,
+      manufacturer_url TEXT,
+      image_url TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS accessory_product_compatibility (
+      accessory_id UUID NOT NULL REFERENCES accessory_products(id) ON DELETE CASCADE,
+      phone_slug TEXT NOT NULL REFERENCES phones(slug) ON DELETE CASCADE,
+      variant_key TEXT NOT NULL DEFAULT '',
+      compatibility_status TEXT NOT NULL
+        CHECK (compatibility_status IN (
+          'manufacturer_verified',
+          'independently_verified',
+          'protocol_compatible',
+          'potentially_compatible',
+          'incompatible',
+          'unknown'
+        )),
+      evidence_url TEXT,
+      verification_notes TEXT,
+      verified_at TIMESTAMPTZ,
+      PRIMARY KEY (accessory_id, phone_slug, variant_key)
+    );
     ALTER TABLE phone_reviews ADD COLUMN IF NOT EXISTS author_user_id TEXT;
     ALTER TABLE phone_reviews ALTER COLUMN status SET DEFAULT 'pending';
   `);
@@ -382,6 +454,15 @@ app.get<{
     esim?: string;
     headphoneJack?: string;
     wirelessCharging?: string;
+    reverseCharging?: string;
+    expandableStorage?: string;
+    ois?: string;
+    withoutNfc?: string;
+    withoutEsim?: string;
+    withoutHeadphoneJack?: string;
+    withoutWirelessCharging?: string;
+    withoutCurvedDisplay?: string;
+    includeArchived?: string;
     compact?: string;
     displayTech?: string;
     hasPhoto?: string;
@@ -437,7 +518,7 @@ app.get<{
   if (os !== undefined && os !== "" && os !== "android" && os !== "ios") {
     return reply.code(400).send({ error: "os must be android or ios" });
   }
-  if (!["newest", "oldest", "price_asc", "price_desc", "name_asc"].includes(sort)) {
+  if (!["newest", "oldest", "price_asc", "price_desc", "name_asc", "relevance"].includes(sort)) {
     return reply.code(400).send({ error: "Unsupported sort option" });
   }
   if (request.query.q !== undefined && request.query.q.trim().length > 100) {
@@ -446,6 +527,9 @@ app.get<{
 
   const values: unknown[] = [yearFrom, yearTo];
   const conditions = ["p.source_phone_id IS NOT NULL", "p.release_year BETWEEN $1 AND $2"];
+  if (request.query.includeArchived !== "true") {
+    conditions.push("p.catalog_active = TRUE");
+  }
   const brandList = [
     ...(request.query.brand ? [request.query.brand] : []),
     ...(request.query.brands ? request.query.brands.split(",").map((b) => b.trim()).filter(Boolean) : []),
@@ -497,16 +581,40 @@ app.get<{
     conditions.push(`p.network_5g_status = 'supported'`);
   }
   if (request.query.nfc === "true") {
-    conditions.push(`COALESCE(p.attributes->>'nfc', '') <> '' AND COALESCE(p.attributes->>'nfc', '') !~* '^(no|none)$'`);
+    conditions.push(`p.nfc_status = 'supported'`);
   }
   if (request.query.esim === "true") {
-    conditions.push(`(COALESCE(p.attributes->>'esim', '') ~* 'yes' OR COALESCE(p.attributes->>'sim_slots', '') ~* 'e-?sim')`);
+    conditions.push(`p.esim_status = 'supported'`);
   }
   if (request.query.headphoneJack === "true") {
-    conditions.push(`COALESCE(p.attributes->>'headphone_jack', '') ~* 'yes|3\\.5'`);
+    conditions.push(`p.headphone_jack_status = 'supported'`);
   }
   if (request.query.wirelessCharging === "true") {
-    conditions.push(`COALESCE(p.attributes->>'wireless_charging', '') <> '' AND COALESCE(p.attributes->>'wireless_charging', '') !~* '^(no|none)$'`);
+    conditions.push(`p.wireless_charging_status = 'supported'`);
+  }
+  if (request.query.reverseCharging === "true") {
+    conditions.push(`p.reverse_charging_status = 'supported'`);
+  }
+  if (request.query.expandableStorage === "true") {
+    conditions.push(`p.expandable_storage_status = 'supported'`);
+  }
+  if (request.query.ois === "true") {
+    conditions.push(`p.ois_status = 'supported'`);
+  }
+  if (request.query.withoutNfc === "true") {
+    conditions.push(`p.nfc_status = 'not_supported'`);
+  }
+  if (request.query.withoutEsim === "true") {
+    conditions.push(`p.esim_status = 'not_supported'`);
+  }
+  if (request.query.withoutHeadphoneJack === "true") {
+    conditions.push(`p.headphone_jack_status = 'not_supported'`);
+  }
+  if (request.query.withoutWirelessCharging === "true") {
+    conditions.push(`p.wireless_charging_status = 'not_supported'`);
+  }
+  if (request.query.withoutCurvedDisplay === "true") {
+    conditions.push(`COALESCE(p.attributes->>'display_type', '') <> '' AND COALESCE(p.attributes->>'display_type', '') !~* 'curved|edge'`);
   }
   if (request.query.compact === "true") {
     conditions.push(`p.display_inches IS NOT NULL AND p.display_inches <= 6.35`);
@@ -527,6 +635,7 @@ app.get<{
   if (request.query.hasRearPhoto === "true") {
     conditions.push(`NULLIF(p.attributes->>'rear_photo_url', '') IS NOT NULL`);
   }
+  let relevanceOrder = "COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC, p.model ASC, p.slug ASC";
   if (request.query.q?.trim()) {
     const searchTerm = request.query.q.trim();
     values.push(`%${escapeLikePattern(searchTerm)}%`);
@@ -538,20 +647,23 @@ app.get<{
       OR p.category ILIKE $${partialMatch} ESCAPE '\\' OR p.specs::text ILIKE $${partialMatch} ESCAPE '\\'
       OR p.attributes::text ILIKE $${partialMatch} ESCAPE '\\'
       OR p.search_document @@ plainto_tsquery('simple', $${fullTextMatch})
+      OR (p.brand || ' ' || p.model) % $${fullTextMatch}
       OR EXISTS (
         SELECT 1 FROM phone_specifications ps
         WHERE ps.phone_slug = p.slug
           AND ps.search_document @@ plainto_tsquery('simple', $${fullTextMatch})
       )
     )`);
+    relevanceOrder = `CASE WHEN LOWER(p.brand || ' ' || p.model) = LOWER($${fullTextMatch}) THEN 100 WHEN LOWER(p.model) = LOWER($${fullTextMatch}) THEN 90 ELSE 50 * GREATEST(similarity(p.model, $${fullTextMatch}), similarity(p.brand || ' ' || p.model, $${fullTextMatch})) END DESC, p.release_year DESC, p.slug ASC`;
   }
 
   const orderByMap: Record<string, string> = {
-    newest: "COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC, p.model ASC",
-    oldest: "COALESCE(p.india_launch_date, make_date(p.release_year, 12, 31)) ASC, p.brand ASC, p.model ASC",
-    price_asc: "p.price_inr ASC NULLS LAST, COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC",
-    price_desc: "p.price_inr DESC NULLS LAST, COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC",
-    name_asc: "p.brand ASC, p.model ASC, p.release_year DESC",
+    newest: "COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC, p.model ASC, p.slug ASC",
+    oldest: "COALESCE(p.india_launch_date, make_date(p.release_year, 12, 31)) ASC, p.brand ASC, p.model ASC, p.slug ASC",
+    price_asc: "p.price_inr ASC NULLS LAST, COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC, p.slug ASC",
+    price_desc: "p.price_inr DESC NULLS LAST, COALESCE(p.india_launch_date, make_date(p.release_year, 1, 1)) DESC, p.brand ASC, p.slug ASC",
+    name_asc: "p.brand ASC, p.model ASC, p.release_year DESC, p.slug ASC",
+    relevance: relevanceOrder,
   };
 
   const where = conditions.join(" AND ");
@@ -1332,7 +1444,7 @@ app.post<{ Body: { question?: string } }>("/ai/ask", async (request, reply) => {
   if (parsed.network5g) conditions.push(`p.network_5g_status = 'supported'`);
   if (parsed.os === "ios") conditions.push(`COALESCE(p.attributes->>'operating_system', '') ILIKE '%iOS%'`);
   if (parsed.os === "android") conditions.push(`COALESCE(p.attributes->>'operating_system', '') ~* '(android|hyperos|one ui|coloros|originos|oxygenos|realme ui|funtouch|miui)'`);
-  if (parsed.wirelessCharging) conditions.push(`COALESCE(p.attributes->>'wireless_charging', '') <> '' AND COALESCE(p.attributes->>'wireless_charging', '') !~* '^(no|none)$'`);
+  if (parsed.wirelessCharging) conditions.push(`p.wireless_charging_status = 'supported'`);
   if (parsed.compact) conditions.push(`p.display_inches IS NOT NULL AND p.display_inches <= 6.35`);
   if (parsed.displayTech === "amoled") conditions.push(`COALESCE(p.attributes->>'display_type', '') ~* '(amoled|oled|ltpo)'`);
   if (parsed.q) {
@@ -1361,8 +1473,113 @@ app.post<{ Body: { question?: string } }>("/ai/ask", async (request, reply) => {
     parsedFilters: parsed,
     phones: matches.rows,
     grounded: true,
-    externalAiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    externalAiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    limitations: [
+      "Retailer live stock and current discounts require external retailer API credentials.",
+      ...(process.env.GEMINI_API_KEY?.trim() ? [] : ["Deterministic grounded search mode is active (GEMINI_API_KEY not configured)."]),
+    ],
   };
+});
+
+app.get<{ Params: { slug: string } }>("/phones/:slug/software", async (request) => {
+  const [supportRes, phoneRes] = await Promise.all([
+    pool.query(
+      `SELECT phone_slug AS "phoneSlug", launch_os AS "launchOs", promised_os_upgrades AS "promisedOsUpgrades",
+              to_char(security_support_until, 'YYYY-MM-DD') AS "securitySupportUntil",
+              latest_documented_os AS "latestDocumentedOs",
+              to_char(latest_documented_patch, 'YYYY-MM-DD') AS "latestDocumentedPatch",
+              source_url AS "sourceUrl", to_char(verified_at, 'YYYY-MM-DD') AS "verifiedAt", notes
+       FROM phone_software_support WHERE phone_slug = $1`,
+      [request.params.slug],
+    ),
+    pool.query<{ operatingSystem: string | null; osUpdates: string | null; sourceUrl: string | null }>(
+      `SELECT NULLIF(attributes->>'operating_system', '') AS "operatingSystem",
+              NULLIF(attributes->>'os_updates', '') AS "osUpdates",
+              source_url AS "sourceUrl"
+       FROM phones WHERE slug = $1`,
+      [request.params.slug],
+    ),
+  ]);
+  if (supportRes.rowCount) return supportRes.rows[0];
+  const phone = phoneRes.rows[0];
+  return {
+    phoneSlug: request.params.slug,
+    launchOs: phone?.operatingSystem ?? null,
+    promisedOsUpgrades: null,
+    securitySupportUntil: null,
+    latestDocumentedOs: null,
+    latestDocumentedPatch: null,
+    sourceUrl: phone?.sourceUrl ?? null,
+    verifiedAt: null,
+    notes: phone?.osUpdates
+      ? `Source-reported policy: ${phone.osUpdates}. Exact end-of-support date not independently verified.`
+      : "Manufacturer software update commitment has not been independently verified yet.",
+  };
+});
+
+app.get("/software-support", async () => {
+  const res = await pool.query(
+    `SELECT p.slug, p.brand, p.model, p.release_year AS "releaseYear",
+            NULLIF(p.attributes->>'operating_system', '') AS "launchOs",
+            NULLIF(p.attributes->>'os_updates', '') AS "osUpdatesPolicy",
+            s.promised_os_upgrades AS "promisedOsUpgrades",
+            to_char(s.security_support_until, 'YYYY-MM-DD') AS "securitySupportUntil",
+            s.latest_documented_os AS "latestDocumentedOs"
+     FROM phones p
+     LEFT JOIN phone_software_support s ON s.phone_slug = p.slug
+     WHERE p.source_phone_id IS NOT NULL AND p.catalog_active = TRUE
+     ORDER BY p.release_year DESC, p.brand ASC, p.model ASC
+     LIMIT 60`,
+  );
+  return { items: res.rows };
+});
+
+app.get<{ Querystring: { phoneSlug?: string } }>("/accessories/products", async (request) => {
+  const values: unknown[] = [];
+  const where = request.query.phoneSlug
+    ? `WHERE ac.phone_slug = $${values.push(request.query.phoneSlug)}`
+    : "";
+  const res = await pool.query(
+    `SELECT ap.id, ap.slug, ap.brand, ap.product_name AS "productName", ap.category,
+            ap.description, ap.manufacturer_url AS "manufacturerUrl", ap.image_url AS "imageUrl",
+            ac.compatibility_status AS "compatibilityStatus", ac.evidence_url AS "evidenceUrl",
+            ac.verification_notes AS "verificationNotes"
+     FROM accessory_products ap
+     LEFT JOIN accessory_product_compatibility ac ON ac.accessory_id = ap.id
+     ${where}
+     ORDER BY ap.category ASC, ap.product_name ASC
+     LIMIT 60`,
+    values,
+  );
+  return { items: res.rows };
+});
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+app.get("/sitemap.xml", async (_request, reply) => {
+  const siteUrl = process.env.SITE_URL?.trim() || "http://localhost:8080";
+  const base = new URL(siteUrl);
+  const slugsRes = await pool.query<{ slug: string }>(
+    "SELECT slug FROM phones WHERE source_phone_id IS NOT NULL AND catalog_active = TRUE ORDER BY release_year DESC, slug ASC",
+  );
+  const staticRoutes = ["/", "/phones", "/brands", "/compare", "/news", "/guides", "/launches", "/find-my-phone", "/software-support"];
+  const routes = [
+    ...staticRoutes,
+    ...slugsRes.rows.map((r) => `/phones/${encodeURIComponent(r.slug)}`),
+  ];
+  const urls = routes
+    .map((route) => `<url><loc>${escapeXml(new URL(route, base).href)}</loc></url>`)
+    .join("");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+  reply.header("Content-Type", "application/xml; charset=utf-8");
+  return xml;
 });
 
 app.addHook("onClose", async () => pool.end());

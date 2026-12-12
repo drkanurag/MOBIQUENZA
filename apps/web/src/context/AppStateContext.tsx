@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { CatalogStatistics, Phone } from "@mobiquenza/contracts";
 import { ApiError, getBrands, getFavorites, getSession, getStatistics, logoutAccount, updateFavorite } from "../api.js";
 import type { Session } from "../api.js";
@@ -41,6 +42,7 @@ type AppStateValue = {
 const AppStateContext = createContext<AppStateValue | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const saved = window.localStorage.getItem("mobiquenza-theme");
     if (saved === "light" || saved === "dark") return saved;
@@ -92,6 +94,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
     window.localStorage.setItem("mobiquenza-lang", lang);
   }, [lang]);
 
@@ -159,6 +162,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       await logoutAccount().catch(() => undefined);
     }
     setSession(null);
+    queryClient.clear();
     showToast("Signed out.");
   }
 

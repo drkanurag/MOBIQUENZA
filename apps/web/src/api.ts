@@ -66,6 +66,15 @@ export type PhoneQueryParams = {
   esim?: boolean;
   headphoneJack?: boolean;
   wirelessCharging?: boolean;
+  reverseCharging?: boolean;
+  expandableStorage?: boolean;
+  ois?: boolean;
+  withoutNfc?: boolean;
+  withoutEsim?: boolean;
+  withoutHeadphoneJack?: boolean;
+  withoutWirelessCharging?: boolean;
+  withoutCurvedDisplay?: boolean;
+  includeArchived?: boolean;
   compact?: boolean;
   displayTech?: "amoled";
   hasPhoto?: boolean;
@@ -97,6 +106,15 @@ export function getPhones(params: PhoneQueryParams, signal?: AbortSignal): Promi
   if (params.esim) query.set("esim", "true");
   if (params.headphoneJack) query.set("headphoneJack", "true");
   if (params.wirelessCharging) query.set("wirelessCharging", "true");
+  if (params.reverseCharging) query.set("reverseCharging", "true");
+  if (params.expandableStorage) query.set("expandableStorage", "true");
+  if (params.ois) query.set("ois", "true");
+  if (params.withoutNfc) query.set("withoutNfc", "true");
+  if (params.withoutEsim) query.set("withoutEsim", "true");
+  if (params.withoutHeadphoneJack) query.set("withoutHeadphoneJack", "true");
+  if (params.withoutWirelessCharging) query.set("withoutWirelessCharging", "true");
+  if (params.withoutCurvedDisplay) query.set("withoutCurvedDisplay", "true");
+  if (params.includeArchived) query.set("includeArchived", "true");
   if (params.compact) query.set("compact", "true");
   if (params.displayTech) query.set("displayTech", params.displayTech);
   if (params.hasPhoto) query.set("hasPhoto", "true");
@@ -319,11 +337,18 @@ export function getPhoneOffers(slug: string, signal?: AbortSignal): Promise<{ it
   return request(`/api/offers/phone/${encodeURIComponent(slug)}`, { signal });
 }
 
-export function getPriceHistory(slug: string, days = 90, signal?: AbortSignal): Promise<{
+export function getPriceHistory(
+  slug: string,
+  days = 90,
+  variantKey?: string,
+  signal?: AbortSignal,
+): Promise<{
   items: PriceHistoryPoint[];
   summary: { lowest: number; highest: number; average: number; latest: number } | null;
 }> {
-  return request(`/api/offers/price-history/${encodeURIComponent(slug)}?days=${days}`, { signal });
+  const params = new URLSearchParams({ days: String(days) });
+  if (variantKey) params.set("variantKey", variantKey);
+  return request(`/api/offers/price-history/${encodeURIComponent(slug)}?${params}`, { signal });
 }
 
 export function getPricePosition(slug: string, currentPriceInr?: number | null, signal?: AbortSignal): Promise<{
@@ -436,17 +461,41 @@ export function updateUserPreferences(prefs: {
   });
 }
 
+export function getPhoneSoftwareSupport(slug: string, signal?: AbortSignal): Promise<{
+  phoneSlug: string;
+  launchOs: string | null;
+  promisedOsUpgrades: number | null;
+  securitySupportUntil: string | null;
+  latestDocumentedOs: string | null;
+  latestDocumentedPatch: string | null;
+  sourceUrl: string | null;
+  verifiedAt: string | null;
+  notes: string | null;
+}> {
+  return request(`/api/catalog/phones/${encodeURIComponent(slug)}/software`, { signal });
+}
+
 export function getNewsArticles(params: {
   category?: string;
   q?: string;
   phoneSlug?: string;
+  cursorPublishedAt?: string;
+  cursorId?: string;
   page?: number;
   pageSize?: number;
-} = {}): Promise<{ items: NewsArticle[]; page: number; pageSize: number; total: number }> {
+} = {}): Promise<{
+  items: NewsArticle[];
+  page: number;
+  pageSize: number;
+  total: number;
+  nextCursor?: { publishedAt: string; id: string } | null;
+}> {
   const q = new URLSearchParams();
   if (params.category) q.set("category", params.category);
   if (params.q) q.set("q", params.q);
   if (params.phoneSlug) q.set("phoneSlug", params.phoneSlug);
+  if (params.cursorPublishedAt) q.set("cursorPublishedAt", params.cursorPublishedAt);
+  if (params.cursorId) q.set("cursorId", params.cursorId);
   if (params.page) q.set("page", String(params.page));
   if (params.pageSize) q.set("pageSize", String(params.pageSize));
   return request(`/api/news/articles?${q.toString()}`);

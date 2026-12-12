@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { Pool } from "pg";
 import { fetchApprovedFeed, type ApprovedSourceRecord } from "./ingestion/rss-provider.js";
-import { canonicalizeArticleUrl } from "./security/url.js";
+import { canonicalizeArticleUrl, createArticleSlug } from "./security/url.js";
 
 const app = Fastify({ logger: true });
 const pool = process.env.DATABASE_URL
@@ -13,6 +13,7 @@ export const NEWS_CATEGORIES = [
   { id: "smartphone-news", label: "Smartphone News" },
   { id: "india-tech", label: "India Tech" },
   { id: "upcoming-launches", label: "Upcoming Launches" },
+  { id: "rumors-leaks", label: "Rumors & Leaks" },
   { id: "android", label: "Android" },
   { id: "apple-ios", label: "Apple & iOS" },
   { id: "ai", label: "Artificial Intelligence" },
@@ -26,6 +27,7 @@ export const NEWS_CATEGORIES = [
   { id: "reviews", label: "Reviews" },
   { id: "deals", label: "Deals" },
   { id: "buying-guides", label: "Buying Guides" },
+  { id: "software-updates", label: "Software Updates" },
 ] as const;
 
 function safeEqual(a: string, b: string): boolean {
@@ -34,13 +36,24 @@ function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+function hasValidInternalTrust(request: FastifyRequest): boolean {
+  const internalSecret = process.env.INTERNAL_SERVICE_SECRET?.trim();
+  if (!internalSecret) return true;
+  const provided = request.headers["x-internal-secret"];
+  return typeof provided === "string" && safeEqual(provided, internalSecret);
+}
+
 function requireNewsAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
   const configured = process.env.ADMIN_API_KEY?.trim();
   const providedKey = request.headers["x-admin-key"];
   const keyOk = Boolean(configured && typeof providedKey === "string" && safeEqual(providedKey, configured));
   const role = request.headers["x-user-role"];
   const userId = request.headers["x-user-id"];
-  const roleOk = typeof userId === "string" && userId.length > 0 && (role === "administrator" || role === "editor");
+  const roleOk =
+    hasValidInternalTrust(request) &&
+    typeof userId === "string" &&
+    userId.length > 0 &&
+    (role === "administrator" || role === "editor");
   if (!keyOk && !roleOk) {
     reply.code(403).send({ error: "News administrator authorization required" });
     return false;
@@ -51,23 +64,21 @@ function requireNewsAdmin(request: FastifyRequest, reply: FastifyReply): boolean
 
 function classifyArticleCategory(title: string, excerpt?: string): string {
   const text = `${title} ${excerpt ?? ""}`.toLowerCase();
+  if (/\b(rumor|leak|tipped|render leak|allegedly)\b/.test(text)) return "rumors-leaks";
+  if (/\b(software update|security patch|one ui|ios \d|android \d|ota)\b/.test(text)) return "software-updates";
   if (/\b(iphone|ios|apple|ipad|mac)\b/.test(text)) return "apple-ios";
-  if (/\b(android|pixel|one ui|hyperos|oxygenos)\b/.test(text)) return "android";
+  if (/\b(android|pixel|hyperos|oxygenos)\b/.test(text)) return "android";
   if (/\b(snapdragon|dimensity|mediatek|exynos|tensor|chipset|processor)\b/.test(text)) return "processors";
   if (/\b(5g|airtel|jio|vi|telecom|spectrum)\b/.test(text)) return "telecom-5g";
   if (/\b(india|rupee|inr|flipkart|amazon india)\b/.test(text)) return "india-tech";
   if (/\b(ai|artificial intelligence|gemini|llm|neural)\b/.test(text)) return "ai";
   if (/\b(watch|wearable|fitness band|ring)\b/.test(text)) return "wearables";
   if (/\b(charger|earbuds|tws|power bank|case|accessory)\b/.test(text)) return "accessories";
-  if (/\b(security|vulnerability|cve|breach|malware|patch)\b/.test(text)) return "cybersecurity";
+  if (/\b(security|vulnerability|cve|breach|malware)\b/.test(text)) return "cybersecurity";
   if (/\b(review|hands-on|camera test)\b/.test(text)) return "reviews";
   if (/\b(deal|discount|sale|offer|price drop)\b/.test(text)) return "deals";
-  if (/\b(upcoming|leak|rumor|teaser|launching soon)\b/.test(text)) return "upcoming-launches";
+  if (/\b(upcoming|launching soon|teaser|announced)\b/.test(text)) return "upcoming-launches";
   return "smartphone-news";
-}
-
-function slugify(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "article";
 }
 
 const CANDIDATE_SOURCES = [
@@ -101,9 +112,28 @@ async function initializeDatabase(): Promise<void> {
       enabled BOOLEAN NOT NULL DEFAULT FALSE,
       allow_excerpt BOOLEAN NOT NULL DEFAULT FALSE,
       allow_thumbnail BOOLEAN NOT NULL DEFAULT FALSE,
+      approved_at TIMESTAMPTZ,
+      approved_by UUID,
+      approval_notes TEXT,
+      refresh_interval_minutes INTEGER NOT NULL DEFAULT 30 CHECK (refresh_interval_minutes BETWEEN 15 AND 1440),
+      last_error TEXT,
+      last_attempted_fetch TIMESTAMPTZ,
+      consecutive_failures INTEGER NOT NULL DEFAULT 0,
+      etag TEXT,
+      last_modified TEXT,
       last_successful_fetch TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS approved_by UUID;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS approval_notes TEXT;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS refresh_interval_minutes INTEGER NOT NULL DEFAULT 30;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS last_error TEXT;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS last_attempted_fetch TIMESTAMPTZ;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS consecutive_failures INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS etag TEXT;
+    ALTER TABLE news_sources ADD COLUMN IF NOT EXISTS last_modified TEXT;
+
     CREATE TABLE IF NOT EXISTS news_articles (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       source_id BIGINT NOT NULL REFERENCES news_sources(id),
@@ -117,14 +147,20 @@ async function initializeDatabase(): Promise<void> {
       category TEXT NOT NULL,
       region TEXT,
       language TEXT NOT NULL DEFAULT 'en',
-      published_at TIMESTAMPTZ NOT NULL,
+      published_at TIMESTAMPTZ,
+      event_date DATE,
+      publication_date_verified BOOLEAN NOT NULL DEFAULT FALSE,
       updated_at TIMESTAMPTZ,
       fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       publication_status TEXT NOT NULL DEFAULT 'pending'
         CHECK (publication_status IN ('pending', 'published', 'rejected', 'archived'))
     );
-    CREATE INDEX IF NOT EXISTS news_published_idx ON news_articles (publication_status, published_at DESC, id DESC);
-    CREATE INDEX IF NOT EXISTS news_category_idx ON news_articles (category, published_at DESC);
+    ALTER TABLE news_articles ALTER COLUMN published_at DROP NOT NULL;
+    ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS event_date DATE;
+    ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS publication_date_verified BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE INDEX IF NOT EXISTS news_published_idx ON news_articles (publication_status, published_at DESC NULLS LAST, id DESC);
+    CREATE INDEX IF NOT EXISTS news_category_idx ON news_articles (category, published_at DESC NULLS LAST);
+
     CREATE TABLE IF NOT EXISTS news_tags (
       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
       name TEXT NOT NULL UNIQUE,
@@ -141,6 +177,18 @@ async function initializeDatabase(): Promise<void> {
       relevance_score NUMERIC(5, 4),
       PRIMARY KEY (article_id, phone_slug)
     );
+    CREATE TABLE IF NOT EXISTS news_import_jobs (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      source_id BIGINT REFERENCES news_sources(id),
+      status TEXT NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+      articles_received INTEGER DEFAULT 0,
+      articles_inserted INTEGER DEFAULT 0,
+      articles_updated INTEGER DEFAULT 0,
+      error_message TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      started_at TIMESTAMPTZ,
+      completed_at TIMESTAMPTZ
+    );
   `);
 
   for (const s of CANDIDATE_SOURCES) {
@@ -153,50 +201,112 @@ async function initializeDatabase(): Promise<void> {
   }
 }
 
-async function refreshApprovedFeeds(): Promise<{ sourcesChecked: number; articlesUpserted: number }> {
+async function refreshApprovedFeeds(jobId?: string): Promise<{ sourcesChecked: number; articlesUpserted: number }> {
+  if (jobId) {
+    await pool.query("UPDATE news_import_jobs SET status = 'running', started_at = NOW() WHERE id = $1", [jobId]);
+  }
   const res = await pool.query<ApprovedSourceRecord>(
-    `SELECT id, name, feed_url, rights_approved, enabled, allow_excerpt, allow_thumbnail
+    `SELECT id, name, feed_url, rights_approved, enabled, allow_excerpt, allow_thumbnail, etag, last_modified
      FROM news_sources
      WHERE rights_approved = TRUE AND enabled = TRUE AND feed_url IS NOT NULL`,
   );
   let articlesUpserted = 0;
-  for (const source of res.rows) {
-    try {
-      const incoming = await fetchApprovedFeed(source);
-      for (const item of incoming) {
-        const category = classifyArticleCategory(item.title, item.excerpt);
-        const baseSlug = slugify(item.title);
-        const uniqueSlug = `${baseSlug}-${Buffer.from(item.url).toString("base64url").slice(0, 6).toLowerCase()}`;
+  try {
+    for (const source of res.rows) {
+      await pool.query("UPDATE news_sources SET last_attempted_fetch = NOW() WHERE id = $1", [source.id]);
+      try {
+        const fetched = await fetchApprovedFeed(source);
+        if (!fetched.notModified) {
+          for (const item of fetched.articles) {
+            const category = classifyArticleCategory(item.title, item.excerpt);
+            const uniqueSlug = createArticleSlug(item.title, item.url);
+            const status = item.publicationDateVerified ? "published" : "pending";
+            await pool.query(
+              `INSERT INTO news_articles
+                (source_id, external_id, canonical_url, slug, title, excerpt, author, image_url, category, published_at, publication_date_verified, publication_status)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+               ON CONFLICT (canonical_url) DO UPDATE SET
+                 title = EXCLUDED.title,
+                 excerpt = COALESCE(EXCLUDED.excerpt, news_articles.excerpt),
+                 image_url = COALESCE(EXCLUDED.image_url, news_articles.image_url),
+                 published_at = COALESCE(EXCLUDED.published_at, news_articles.published_at),
+                 publication_date_verified = EXCLUDED.publication_date_verified OR news_articles.publication_date_verified,
+                 updated_at = NOW()`,
+              [
+                source.id,
+                item.externalId ?? null,
+                item.url,
+                uniqueSlug,
+                item.title,
+                item.excerpt ?? null,
+                item.author ?? null,
+                item.imageUrl ?? null,
+                category,
+                item.publishedAt,
+                item.publicationDateVerified,
+                status,
+              ],
+            );
+            articlesUpserted += 1;
+          }
+        }
         await pool.query(
-          `INSERT INTO news_articles
-            (source_id, external_id, canonical_url, slug, title, excerpt, author, image_url, category, published_at, publication_status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'published')
-           ON CONFLICT (canonical_url) DO UPDATE SET
-             title = EXCLUDED.title,
-             excerpt = COALESCE(EXCLUDED.excerpt, news_articles.excerpt),
-             image_url = COALESCE(EXCLUDED.image_url, news_articles.image_url),
-             updated_at = NOW()`,
-          [
-            source.id,
-            item.externalId ?? null,
-            item.url,
-            uniqueSlug,
-            item.title,
-            item.excerpt ?? null,
-            item.author ?? null,
-            item.imageUrl ?? null,
-            category,
-            item.publishedAt,
-          ],
+          `UPDATE news_sources
+           SET last_successful_fetch = NOW(), consecutive_failures = 0, last_error = NULL,
+               etag = COALESCE($2, etag), last_modified = COALESCE($3, last_modified)
+           WHERE id = $1`,
+          [source.id, fetched.etag ?? null, fetched.lastModified ?? null],
         );
-        articlesUpserted += 1;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Feed fetch error";
+        await pool.query(
+          `UPDATE news_sources
+           SET consecutive_failures = consecutive_failures + 1, last_error = $2
+           WHERE id = $1`,
+          [source.id, msg.slice(0, 400)],
+        );
+        app.log.warn({ err, source: source.name }, "Approved feed refresh failed");
       }
-      await pool.query("UPDATE news_sources SET last_successful_fetch = NOW() WHERE id = $1", [source.id]);
-    } catch (err) {
-      app.log.warn({ err, source: source.name }, "Approved feed refresh failed");
     }
+    if (jobId) {
+      await pool.query(
+        `UPDATE news_import_jobs
+         SET status = 'completed', articles_received = $2, articles_inserted = $2, completed_at = NOW()
+         WHERE id = $1`,
+        [jobId, articlesUpserted],
+      );
+    }
+  } catch (err) {
+    if (jobId) {
+      await pool.query(
+        `UPDATE news_import_jobs SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1`,
+        [jobId, err instanceof Error ? err.message : "Refresh failed"],
+      );
+    }
+    throw err;
   }
   return { sourcesChecked: res.rows.length, articlesUpserted };
+}
+
+async function runNewsRefreshWithLock(jobId?: string): Promise<{ skipped?: boolean; reason?: string; sourcesChecked?: number; articlesUpserted?: number }> {
+  const client = await pool.connect();
+  let locked = false;
+  try {
+    const result = await client.query<{ locked: boolean }>("SELECT pg_try_advisory_lock($1) AS locked", [810042]);
+    locked = result.rows[0]?.locked === true;
+    if (!locked) {
+      return { skipped: true, reason: "Refresh already running" };
+    }
+    return await refreshApprovedFeeds(jobId);
+  } finally {
+    try {
+      if (locked) {
+        await client.query("SELECT pg_advisory_unlock($1)", [810042]);
+      }
+    } finally {
+      client.release();
+    }
+  }
 }
 
 app.get("/health", async () => {
@@ -206,10 +316,13 @@ app.get("/health", async () => {
 
 app.get("/news/categories", async () => {
   const counts = await pool.query<{ category: string; count: string }>(
-    `SELECT category, COUNT(*)::text AS count
-     FROM news_articles
-     WHERE publication_status = 'published'
-     GROUP BY category`,
+    `SELECT a.category, COUNT(*)::text AS count
+     FROM news_articles a
+     JOIN news_sources s ON s.id = a.source_id
+     WHERE a.publication_status = 'published'
+       AND s.enabled = TRUE
+       AND s.rights_approved = TRUE
+     GROUP BY a.category`,
   );
   const countMap = new Map(counts.rows.map((r) => [r.category, Number(r.count)]));
   return {
@@ -232,12 +345,25 @@ app.get("/news/sources", async () => {
 });
 
 app.get<{
-  Querystring: { category?: string; q?: string; phoneSlug?: string; page?: string; pageSize?: string };
-}>("/news/articles", async (request) => {
+  Querystring: {
+    category?: string;
+    q?: string;
+    phoneSlug?: string;
+    cursorPublishedAt?: string;
+    cursorId?: string;
+    page?: string;
+    pageSize?: string;
+  };
+}>("/news/articles", async (request, reply) => {
+  reply.header("Cache-Control", "no-store");
   const page = Math.max(1, Number(request.query.page ?? 1) || 1);
   const pageSize = Math.min(40, Math.max(1, Number(request.query.pageSize ?? 12) || 12));
   const values: unknown[] = [];
-  const conditions = ["a.publication_status = 'published'"];
+  const conditions = [
+    "a.publication_status = 'published'",
+    "s.enabled = TRUE",
+    "s.rights_approved = TRUE",
+  ];
 
   if (request.query.category) {
     values.push(request.query.category);
@@ -245,53 +371,72 @@ app.get<{
   }
   if (request.query.q?.trim()) {
     values.push(`%${request.query.q.trim()}%`);
-    conditions.push(`(a.title ILIKE $${values.length} OR COALESCE(a.excerpt, '') ILIKE $${values.length})`);
+    conditions.push(`(a.title ILIKE $${values.length} OR (s.allow_excerpt = TRUE AND COALESCE(a.excerpt, '') ILIKE $${values.length}))`);
   }
   if (request.query.phoneSlug?.trim()) {
     values.push(request.query.phoneSlug.trim());
     conditions.push(`EXISTS (SELECT 1 FROM news_phone_references r WHERE r.article_id = a.id AND r.phone_slug = $${values.length})`);
   }
+  if (request.query.cursorPublishedAt && request.query.cursorId) {
+    values.push(request.query.cursorPublishedAt, request.query.cursorId);
+    conditions.push(`(a.published_at, a.id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`);
+  }
 
   const where = conditions.join(" AND ");
   const countRes = await pool.query<{ total: string }>(
-    `SELECT COUNT(*)::text AS total FROM news_articles a WHERE ${where}`,
+    `SELECT COUNT(*)::text AS total FROM news_articles a JOIN news_sources s ON s.id = a.source_id WHERE ${where}`,
     values,
   );
-  values.push(pageSize, (page - 1) * pageSize);
+  const offset = request.query.cursorPublishedAt ? 0 : (page - 1) * pageSize;
+  values.push(pageSize, offset);
   const rows = await pool.query(
     `SELECT a.id, s.name AS "sourceName", s.website_url AS "sourceUrl",
-            a.canonical_url AS "canonicalUrl", a.slug, a.title, a.excerpt, a.author,
-            a.image_url AS "imageUrl", a.category, a.region, a.language,
-            to_char(a.published_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "publishedAt",
+            a.canonical_url AS "canonicalUrl", a.slug, a.title,
+            CASE WHEN s.allow_excerpt = TRUE THEN a.excerpt ELSE NULL END AS excerpt,
+            a.author,
+            CASE WHEN s.allow_thumbnail = TRUE THEN a.image_url ELSE NULL END AS "imageUrl",
+            a.category, a.region, a.language,
+            to_char(a.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "publishedAt",
+            a.publication_date_verified AS "publicationDateVerified",
             COALESCE((SELECT json_agg(t.name) FROM news_article_tags at2 JOIN news_tags t ON t.id = at2.tag_id WHERE at2.article_id = a.id), '[]'::json) AS tags,
             COALESCE((SELECT json_agg(r.phone_slug) FROM news_phone_references r WHERE r.article_id = a.id), '[]'::json) AS "relatedPhoneSlugs"
      FROM news_articles a
      JOIN news_sources s ON s.id = a.source_id
      WHERE ${where}
-     ORDER BY a.published_at DESC, a.id DESC
+     ORDER BY a.published_at DESC NULLS LAST, a.id DESC
      LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
   );
 
+  const last = rows.rows[rows.rows.length - 1] as { publishedAt?: string | null; id?: string } | undefined;
   return {
     items: rows.rows,
     page,
     pageSize,
     total: Number(countRes.rows[0]?.total ?? 0),
+    nextCursor: last?.publishedAt && last?.id ? { publishedAt: last.publishedAt, id: last.id } : null,
   };
 });
 
 app.get<{ Params: { slug: string } }>("/news/articles/:slug", async (request, reply) => {
+  reply.header("Cache-Control", "no-store");
   const res = await pool.query(
     `SELECT a.id, s.name AS "sourceName", s.website_url AS "sourceUrl",
-            a.canonical_url AS "canonicalUrl", a.slug, a.title, a.excerpt, a.author,
-            a.image_url AS "imageUrl", a.category, a.region, a.language,
-            to_char(a.published_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "publishedAt",
+            a.canonical_url AS "canonicalUrl", a.slug, a.title,
+            CASE WHEN s.allow_excerpt = TRUE THEN a.excerpt ELSE NULL END AS excerpt,
+            a.author,
+            CASE WHEN s.allow_thumbnail = TRUE THEN a.image_url ELSE NULL END AS "imageUrl",
+            a.category, a.region, a.language,
+            to_char(a.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "publishedAt",
+            a.publication_date_verified AS "publicationDateVerified",
             COALESCE((SELECT json_agg(t.name) FROM news_article_tags at2 JOIN news_tags t ON t.id = at2.tag_id WHERE at2.article_id = a.id), '[]'::json) AS tags,
             COALESCE((SELECT json_agg(r.phone_slug) FROM news_phone_references r WHERE r.article_id = a.id), '[]'::json) AS "relatedPhoneSlugs"
      FROM news_articles a
      JOIN news_sources s ON s.id = a.source_id
-     WHERE a.slug = $1 AND a.publication_status = 'published'`,
+     WHERE a.slug = $1
+       AND a.publication_status = 'published'
+       AND s.enabled = TRUE
+       AND s.rights_approved = TRUE`,
     [request.params.slug],
   );
   if (!res.rowCount) return reply.code(404).send({ error: "Article not found" });
@@ -300,34 +445,94 @@ app.get<{ Params: { slug: string } }>("/news/articles/:slug", async (request, re
 
 app.get("/news/admin/sources", async (request, reply) => {
   if (!requireNewsAdmin(request, reply)) return;
-  const res = await pool.query("SELECT * FROM news_sources ORDER BY name ASC");
+  const res = await pool.query(
+    `SELECT s.*,
+            (SELECT COUNT(*)::int FROM news_articles a WHERE a.source_id = s.id) AS article_count
+     FROM news_sources s
+     ORDER BY s.name ASC`,
+  );
   return { items: res.rows };
 });
 
 app.patch<{
   Params: { id: string };
-  Body: { rightsApproved?: boolean; enabled?: boolean; allowExcerpt?: boolean; allowThumbnail?: boolean; termsUrl?: string };
+  Body: {
+    rightsApproved?: boolean;
+    enabled?: boolean;
+    allowExcerpt?: boolean;
+    allowThumbnail?: boolean;
+    termsUrl?: string;
+    approvalNotes?: string;
+    refreshIntervalMinutes?: number;
+  };
 }>("/news/admin/sources/:id", async (request, reply) => {
   if (!requireNewsAdmin(request, reply)) return;
   const b = request.body ?? {};
+  const actorUserId = typeof request.headers["x-user-id"] === "string" ? request.headers["x-user-id"] : null;
   const res = await pool.query(
     `UPDATE news_sources
      SET rights_approved = COALESCE($1, rights_approved),
          enabled = COALESCE($2, enabled),
          allow_excerpt = COALESCE($3, allow_excerpt),
          allow_thumbnail = COALESCE($4, allow_thumbnail),
-         terms_url = COALESCE($5, terms_url)
-     WHERE id = $6
+         terms_url = COALESCE($5, terms_url),
+         approval_notes = COALESCE($6, approval_notes),
+         refresh_interval_minutes = COALESCE($7, refresh_interval_minutes),
+         approved_at = CASE WHEN $1 = TRUE THEN COALESCE(approved_at, NOW()) WHEN $1 = FALSE THEN NULL ELSE approved_at END,
+         approved_by = CASE WHEN $1 = TRUE THEN COALESCE($8::uuid, approved_by) ELSE approved_by END
+     WHERE id = $9
      RETURNING *`,
-    [b.rightsApproved ?? null, b.enabled ?? null, b.allowExcerpt ?? null, b.allowThumbnail ?? null, b.termsUrl ?? null, request.params.id],
+    [
+      b.rightsApproved ?? null,
+      b.enabled ?? null,
+      b.allowExcerpt ?? null,
+      b.allowThumbnail ?? null,
+      b.termsUrl ?? null,
+      b.approvalNotes ?? null,
+      b.refreshIntervalMinutes ?? null,
+      actorUserId,
+      request.params.id,
+    ],
   );
   if (!res.rowCount) return reply.code(404).send({ error: "Source not found" });
   return res.rows[0];
 });
 
+app.post<{ Params: { id: string } }>("/news/admin/sources/:id/test", async (request, reply) => {
+  if (!requireNewsAdmin(request, reply)) return;
+  const res = await pool.query<ApprovedSourceRecord>("SELECT * FROM news_sources WHERE id = $1", [request.params.id]);
+  const src = res.rows[0];
+  if (!src) return reply.code(404).send({ error: "Source not found" });
+  if (!src.rights_approved || !src.enabled) {
+    return reply.code(400).send({ error: "Source must be rights_approved and enabled before testing external feed fetch" });
+  }
+  const fetched = await fetchApprovedFeed(src);
+  return { ok: true, count: fetched.articles.length, notModified: Boolean(fetched.notModified) };
+});
+
 app.post("/news/admin/refresh", async (request, reply) => {
   if (!requireNewsAdmin(request, reply)) return;
-  return refreshApprovedFeeds();
+  const jobRes = await pool.query<{ id: string }>(
+    "INSERT INTO news_import_jobs (status) VALUES ('pending') RETURNING id",
+  );
+  const jobId = jobRes.rows[0]!.id;
+  setImmediate(() => {
+    runNewsRefreshWithLock(jobId).catch(() => undefined);
+  });
+  return reply.code(202).send({ jobId, status: "queued" });
+});
+
+app.get("/news/admin/jobs", async (request, reply) => {
+  if (!requireNewsAdmin(request, reply)) return;
+  const res = await pool.query(
+    `SELECT id, status, articles_received AS "articlesReceived", articles_inserted AS "articlesInserted",
+            error_message AS "errorMessage",
+            to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS "createdAt",
+            to_char(completed_at, 'YYYY-MM-DD HH24:MI:SS') AS "completedAt"
+     FROM news_import_jobs
+     ORDER BY created_at DESC LIMIT 25`,
+  );
+  return { items: res.rows };
 });
 
 app.post<{
@@ -337,6 +542,7 @@ app.post<{
     url?: string;
     excerpt?: string;
     category?: string;
+    publishedAt?: string;
     relatedPhoneSlugs?: string[];
   };
 }>("/news/admin/articles", async (request, reply) => {
@@ -345,6 +551,13 @@ app.post<{
   if (!b.sourceId || !b.title?.trim() || !b.url?.trim()) {
     return reply.code(400).send({ error: "sourceId, title, and HTTPS url are required" });
   }
+  const sourceCheck = await pool.query<{ rights_approved: boolean; enabled: boolean }>(
+    "SELECT rights_approved, enabled FROM news_sources WHERE id = $1",
+    [b.sourceId],
+  );
+  if (!sourceCheck.rowCount || !sourceCheck.rows[0]!.rights_approved || !sourceCheck.rows[0]!.enabled) {
+    return reply.code(403).send({ error: "Cannot publish article from an unapproved or disabled publisher" });
+  }
   let canonicalUrl: string;
   try {
     canonicalUrl = canonicalizeArticleUrl(b.url);
@@ -352,13 +565,14 @@ app.post<{
     return reply.code(400).send({ error: err instanceof Error ? err.message : "Invalid article URL" });
   }
   const category = b.category || classifyArticleCategory(b.title, b.excerpt);
-  const slug = `${slugify(b.title)}-${Date.now().toString(36)}`;
+  const slug = createArticleSlug(b.title, canonicalUrl);
+  const publishedAt = b.publishedAt && !Number.isNaN(Date.parse(b.publishedAt)) ? new Date(b.publishedAt).toISOString() : null;
   const inserted = await pool.query<{ id: string }>(
     `INSERT INTO news_articles
-      (source_id, canonical_url, slug, title, excerpt, category, published_at, publication_status)
-     VALUES ($1, $2, $3, $4, $5, $6, NOW(), 'published')
+      (source_id, canonical_url, slug, title, excerpt, category, published_at, publication_date_verified, publication_status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'published')
      RETURNING id`,
-    [b.sourceId, canonicalUrl, slug, b.title.trim(), b.excerpt?.trim() ?? null, category],
+    [b.sourceId, canonicalUrl, slug, b.title.trim(), b.excerpt?.trim() ?? null, category, publishedAt, Boolean(publishedAt)],
   );
   const articleId = inserted.rows[0]!.id;
   if (Array.isArray(b.relatedPhoneSlugs)) {
@@ -376,7 +590,7 @@ app.addHook("onClose", async () => pool.end());
 
 await initializeDatabase();
 const refreshTimer = setInterval(() => {
-  refreshApprovedFeeds().catch(() => undefined);
+  runNewsRefreshWithLock().catch(() => undefined);
 }, 30 * 60_000);
 refreshTimer.unref();
 
