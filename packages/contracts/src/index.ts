@@ -1,5 +1,37 @@
 export type PhoneSpecs = Record<string, string>;
 
+export type SupportStatus = "supported" | "not_supported" | "unknown";
+
+export type PriceType =
+  | "official_launch"
+  | "historical_catalogue"
+  | "current_retailer"
+  | "manufacturer_retail"
+  | "discounted"
+  | "refurbished"
+  | "unknown";
+
+export type ProductLifecycle =
+  | "rumored"
+  | "announced"
+  | "upcoming"
+  | "launched"
+  | "discontinued"
+  | "unknown";
+
+export type RetailAvailability = "in_stock" | "out_of_stock" | "preorder" | "unknown";
+
+export type NormalizedSpecs = {
+  network5gStatus: SupportStatus;
+  ramMaxGb: number | null;
+  storageMaxGb: number | null;
+  batteryMah: number | null;
+  refreshRateHz: number | null;
+  displayInches: number | null;
+  wiredChargingW: number | null;
+  weightG: number | null;
+};
+
 export type Phone = {
   slug: string;
   sourcePhoneId: string;
@@ -15,9 +47,13 @@ export type Phone = {
   launchDateEvidence: string | null;
   modelScope: string | null;
   priceInr: number | null;
+  priceType: PriceType;
   priceBasis: string;
   priceInformation: string;
   marketAvailabilityStatus: string;
+  lifecycleStatus: ProductLifecycle;
+  retailAvailability: RetailAvailability;
+  normalized: NormalizedSpecs;
   sourceName: string;
   sourceUrl: string;
   photoUrl: string | null;
@@ -25,11 +61,102 @@ export type Phone = {
   checkedAsOf: string | null;
 };
 
+export type CatalogStatistics = {
+  totalPhones: number;
+  totalBrands: number;
+  earliestYear: number | null;
+  latestYear: number | null;
+  specificationCount: number;
+  verifiedRecords: number;
+  reviewCandidatesCount: number;
+  phonesWithPhoto: number;
+  phonesWithInrPrice: number;
+  phones5gSupported: number;
+  latestCatalogueUpdate: string | null;
+  sources: Array<{ sourceName: string; count: number }>;
+};
+
 export type Accessory = {
   slug: string;
   name: string;
-  category: "Case" | "Screen protection" | "Charger" | "Audio";
+  category: string;
   description: string;
+};
+
+export type CompatibilityStatus =
+  | "verified_compatible"
+  | "manufacturer_listed"
+  | "potentially_compatible"
+  | "incompatible"
+  | "unknown";
+
+export type AccessoryCompatibilityItem = Accessory & {
+  compatibility: CompatibilityStatus;
+  notes: string;
+};
+
+export type RecommendationItem = {
+  phone: Phone;
+  match: number | null;
+  confidence: number;
+  reasons: string[];
+  disadvantages: string[];
+};
+
+export type UpgradeComparisonDiff = {
+  aspect: string;
+  currentValue: string;
+  targetValue: string;
+  verdict: "upgrade" | "downgrade" | "unchanged" | "unknown";
+  note: string;
+};
+
+export type UpgradeAdvisorResponse = {
+  currentPhone: Phone;
+  targetPhone: Phone;
+  recommendation: "upgrade" | "marginal" | "keep_current";
+  summary: string;
+  differences: UpgradeComparisonDiff[];
+};
+
+export type PhoneReview = {
+  id: number;
+  phoneSlug: string;
+  authorLabel: string;
+  verifiedPurchase: boolean;
+  ownershipDuration: string | null;
+  ratings: {
+    overall: number;
+    camera: number;
+    battery: number;
+    performance: number;
+    display: number;
+    software: number;
+    value: number;
+  };
+  title: string;
+  body: string;
+  helpfulCount: number;
+  createdAt: string;
+};
+
+export type RetailerOffer = {
+  id: number;
+  phoneSlug: string;
+  variantKey: string;
+  retailer: string;
+  productUrl: string;
+  sellerName: string | null;
+  priceInr: number | null;
+  availability: string;
+  verifiedAt: string | null;
+};
+
+export type PriceHistoryPoint = {
+  retailer: string;
+  variantKey: string;
+  priceInr: number;
+  recordedAt: string;
 };
 
 export type DetailedSpecification = {
@@ -88,14 +215,4 @@ export type LaunchReviewResponse = {
   page: number;
   pageSize: number;
   total: number;
-};
-
-export type CatalogStatistics = {
-  totalPhones: number;
-  totalBrands: number;
-  earliestYear: number | null;
-  latestYear: number | null;
-  specificationCount: number;
-  verifiedRecords: number;
-  latestCatalogueUpdate: string | null;
 };

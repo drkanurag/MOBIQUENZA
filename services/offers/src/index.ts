@@ -30,11 +30,35 @@ async function initializeDatabase(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS outbound_clicks (
       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-      retailer TEXT NOT NULL CHECK (retailer IN ('amazon', 'flipkart')),
+      retailer TEXT NOT NULL CHECK (retailer IN ('amazon', 'flipkart', 'croma', 'reliance', 'vijaysales')),
       search_query TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS outbound_clicks_created_at_idx ON outbound_clicks (created_at DESC);
+    CREATE TABLE IF NOT EXISTS retailer_offers (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      phone_slug TEXT NOT NULL,
+      variant_key TEXT NOT NULL,
+      retailer TEXT NOT NULL,
+      product_url TEXT NOT NULL,
+      seller_name TEXT,
+      price_inr INTEGER CHECK (price_inr > 0),
+      availability TEXT NOT NULL DEFAULT 'unknown',
+      verified_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (phone_slug, variant_key, retailer, product_url)
+    );
+    CREATE TABLE IF NOT EXISTS price_history (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      phone_slug TEXT NOT NULL,
+      variant_key TEXT NOT NULL,
+      retailer TEXT NOT NULL,
+      price_inr INTEGER NOT NULL CHECK (price_inr > 0),
+      recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS price_history_lookup_idx
+      ON price_history (phone_slug, variant_key, retailer, recorded_at DESC);
   `);
 }
 
@@ -57,6 +81,62 @@ app.get<{ Querystring: { q?: string } }>("/offers", async (request, reply) => {
   };
 });
 
+app.get<{ Params: { slug: string } }>("/offers/phone/:slug", async (request) => {
+  const result = await pool.query(
+    `SELECT id, phone_slug AS "phoneSlug", variant_key AS "variantKey", retailer,
+            product_url AS "productUrl", seller_name AS "sellerName",
+            price_inr AS "priceInr", availability,
+            to_char(verified_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "verifiedAt"
+     FROM retailer_offers
+     WHERE phone_slug = $1
+     ORDER BY price_inr ASC NULLS LAST, verified_at DESC NULLS LAST`,
+    [request.params.slug],
+  );
+  return { items: result.rows };
+});
+
+app.get<{ Params: { slug: string }; Querystring: { days?: string } }>(
+  "/offers/price-history/:slug",
+  async (request) => {
+    const days = Math.min(365, Math.max(1, Number(request.query.days ?? 90) || 90));
+    const result = await pool.query<{
+      retailer: string;
+      variantKey: string;
+      priceInr: number;
+      recordedAt: string;
+    }>(
+      `SELECT retailer, variant_key AS "variantKey", price_inr AS "priceInr",
+              to_char(recorded_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "recordedAt"
+       FROM price_history
+       WHERE phone_slug = $1 AND recorded_at >= NOW() - ($2 || ' days')::interval
+       ORDER BY recorded_at ASC`,
+      [request.params.slug, String(days)],
+    );
+    const prices = result.rows.map((r) => r.priceInr);
+    return {
+      items: result.rows,
+      summary: prices.length
+        ? {
+            lowest: Math.min(...prices),
+            highest: Math.max(...prices),
+            average: Math.round(prices.reduce((a, b) => a + b, 0) / prices.length),
+            latest: prices[prices.length - 1]!,
+          }
+        : null,
+    };
+  },
+);
+
+app.get("/offers/analytics", async () => {
+  const result = await pool.query<{ retailer: string; clicks: string }>(
+    `SELECT retailer, COUNT(*)::text AS clicks
+     FROM outbound_clicks
+     GROUP BY retailer
+     ORDER BY COUNT(*) DESC`,
+  );
+  return { items: result.rows.map((r) => ({ retailer: r.retailer, clicks: Number(r.clicks) })) };
+});
+
 app.get<{ Querystring: { retailer?: string; q?: string } }>("/offers/outbound", async (request, reply) => {
   const retailer = request.query.retailer;
   const query = normalizeQuery(request.query.q);
@@ -65,7 +145,11 @@ app.get<{ Querystring: { retailer?: string; q?: string } }>("/offers/outbound", 
   }
 
   const retailerId = retailer as RetailerId;
-  await pool.query("INSERT INTO outbound_clicks (retailer, search_query) VALUES ($1, $2)", [retailerId, query]);
+  try {
+    await pool.query("INSERT INTO outbound_clicks (retailer, search_query) VALUES ($1, $2)", [retailerId, query]);
+  } catch (error) {
+    request.log.warn({ err: error, retailer: retailerId }, "Outbound analytics insert failed");
+  }
   return reply.redirect(buildSearchUrl(retailerId, query), 302);
 });
 
