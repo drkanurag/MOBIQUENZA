@@ -4,6 +4,7 @@ import type {
   CatalogCoverageRecord,
   CatalogStatistics,
   LaunchReviewResponse,
+  NewsArticle,
   Phone,
   PhoneCompareResponse,
   PhoneDetail,
@@ -420,6 +421,50 @@ export function updateUserPreferences(prefs: {
   return request("/api/auth/preferences", {
     method: "PUT",
     body: JSON.stringify(prefs),
+  });
+}
+
+export function getNewsArticles(params: {
+  category?: string;
+  q?: string;
+  phoneSlug?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<{ items: NewsArticle[]; page: number; pageSize: number; total: number }> {
+  const q = new URLSearchParams();
+  if (params.category) q.set("category", params.category);
+  if (params.q) q.set("q", params.q);
+  if (params.phoneSlug) q.set("phoneSlug", params.phoneSlug);
+  if (params.page) q.set("page", String(params.page));
+  if (params.pageSize) q.set("pageSize", String(params.pageSize));
+  return request(`/api/news/articles?${q.toString()}`);
+}
+
+export function getNewsCategories(): Promise<{ items: Array<{ id: string; label: string; count: number }> }> {
+  return request("/api/news/categories");
+}
+
+export function getNewsSources(): Promise<{
+  items: Array<{
+    id: number;
+    name: string;
+    websiteUrl: string;
+    providerType: string;
+    rightsApproved: boolean;
+    enabled: boolean;
+    lastSuccessfulFetch: string | null;
+  }>;
+}> {
+  return request("/api/news/sources");
+}
+
+export function getSavedNewsSlugs(): Promise<{ items: string[] }> {
+  return request("/api/auth/news/saved");
+}
+
+export function toggleSavedNews(slug: string, save: boolean): Promise<void> {
+  return request(`/api/auth/news/saved/${encodeURIComponent(slug)}`, {
+    method: save ? "POST" : "DELETE",
   });
 }
 

@@ -20,6 +20,7 @@ const UpgradeAdvisorPage = lazy(() => import("./pages/UpgradeAdvisorPage.js").th
 const AccessoriesPage = lazy(() => import("./pages/AccessoriesPage.js").then((m) => ({ default: m.AccessoriesPage })));
 const LaunchesPage = lazy(() => import("./pages/LaunchesPage.js").then((m) => ({ default: m.LaunchesPage })));
 const GuidesPage = lazy(() => import("./pages/GuidesPage.js").then((m) => ({ default: m.GuidesPage })));
+const NewsPage = lazy(() => import("./pages/NewsPage.js").then((m) => ({ default: m.NewsPage })));
 const AccountPage = lazy(() => import("./pages/AccountPage.js").then((m) => ({ default: m.AccountPage })));
 const AdminPage = lazy(() => import("./pages/AdminPage.js").then((m) => ({ default: m.AdminPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.js").then((m) => ({ default: m.NotFoundPage })));
@@ -56,7 +57,7 @@ function AnimatedRoutes() {
             <Route path="/launches" element={<LaunchesPage />} />
             <Route path="/upcoming" element={<LaunchesPage />} />
             <Route path="/guides" element={<GuidesPage />} />
-            <Route path="/news" element={<GuidesPage />} />
+            <Route path="/news" element={<NewsPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/account/*" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />

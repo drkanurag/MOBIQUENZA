@@ -198,6 +198,19 @@ async function initializeDatabase(): Promise<void> {
       email_alerts_enabled BOOLEAN NOT NULL DEFAULT false,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS saved_news_articles (
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      article_slug TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, article_slug)
+    );
+    CREATE TABLE IF NOT EXISTS user_news_preferences (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      preferred_categories JSONB NOT NULL DEFAULT '[]'::jsonb,
+      preferred_topics JSONB NOT NULL DEFAULT '[]'::jsonb,
+      digest_frequency TEXT NOT NULL DEFAULT 'none',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
   `);
 }
 
@@ -461,6 +474,36 @@ app.put<{
     [user.id, JSON.stringify(brands), budget, currentPhone, emailAlerts],
   );
   return { preferredBrands: brands, preferredBudgetInr: budget, currentPhoneSlug: currentPhone, emailAlertsEnabled: emailAlerts };
+});
+
+app.get("/auth/news/saved", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  const res = await pool.query<{ article_slug: string }>(
+    "SELECT article_slug FROM saved_news_articles WHERE user_id = $1 ORDER BY created_at DESC",
+    [user.id],
+  );
+  return { items: res.rows.map((r) => r.article_slug) };
+});
+
+app.post<{ Params: { slug: string } }>("/auth/news/saved/:slug", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  await pool.query(
+    "INSERT INTO saved_news_articles (user_id, article_slug) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+    [user.id, request.params.slug],
+  );
+  return reply.code(204).send();
+});
+
+app.delete<{ Params: { slug: string } }>("/auth/news/saved/:slug", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  await pool.query("DELETE FROM saved_news_articles WHERE user_id = $1 AND article_slug = $2", [
+    user.id,
+    request.params.slug,
+  ]);
+  return reply.code(204).send();
 });
 
 app.addHook("onClose", async () => pool.end());

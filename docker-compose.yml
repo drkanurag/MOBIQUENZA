@@ -21,12 +21,15 @@ services:
       CATALOG_URL: http://catalog:4001
       IDENTITY_URL: http://identity:4002
       OFFERS_URL: http://offers:4003
+      NEWS_URL: http://news:4004
     depends_on:
       catalog:
         condition: service_healthy
       identity:
         condition: service_healthy
       offers:
+        condition: service_healthy
+      news:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -161,10 +164,52 @@ services:
     restart: unless-stopped
     networks: [backend]
 
+  news:
+    build:
+      context: .
+      dockerfile: services/news/Dockerfile
+    environment:
+      PORT: "4004"
+      PGHOST: news-db
+      PGPORT: "5432"
+      PGDATABASE: news
+      PGUSER: news
+      PGPASSWORD: ${NEWS_DB_PASSWORD:?Set NEWS_DB_PASSWORD in .env}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+    depends_on:
+      news-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4004/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks: [backend]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  news-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: news
+      POSTGRES_USER: news
+      POSTGRES_PASSWORD: ${NEWS_DB_PASSWORD:?Set NEWS_DB_PASSWORD in .env}
+    volumes: [news-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U news -d news"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [backend]
+
 volumes:
   catalog-data:
   identity-data:
   offers-data:
+  news-data:
 
 networks:
   frontend:
