@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
 
+test("homepage renders with zero console errors", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
 test("smartphone catalogue loads with phone cards", async ({ page }) => {
   await page.goto("/phones");
   await expect(page.getByRole("main")).toBeVisible();
@@ -30,5 +39,5 @@ test("consumer tools, My Smartphone, and Software Support routes render", async 
   await expect(page.getByRole("heading", { name: /My Smartphone Hub/i })).toBeVisible();
 
   await page.goto("/software-support");
-  await expect(page.getByRole("heading", { name: /Software Support/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Documented OS & Security Update Policies/i })).toBeVisible();
 });
