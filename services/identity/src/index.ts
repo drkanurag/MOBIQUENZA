@@ -162,6 +162,13 @@ async function initializeDatabase(): Promise<void> {
       expires_at TIMESTAMPTZ NOT NULL,
       used_at TIMESTAMPTZ
     );
+    CREATE TABLE IF NOT EXISTS email_verification_tokens (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ
+    );
     CREATE TABLE IF NOT EXISTS favorites (
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       phone_slug TEXT NOT NULL,
@@ -504,6 +511,98 @@ app.delete<{ Params: { slug: string } }>("/auth/news/saved/:slug", async (reques
     request.params.slug,
   ]);
   return reply.code(204).send();
+});
+
+app.delete<{ Params: { id: string } }>("/auth/comparisons/:id", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  await pool.query("DELETE FROM saved_comparisons WHERE id = $1 AND user_id = $2", [request.params.id, user.id]);
+  return reply.code(204).send();
+});
+
+app.post<{ Body: { email?: string } }>("/auth/password/forgot", async (request, reply) => {
+  if (!checkAuthRateLimit(`forgot:${request.ip}`, 10, 15 * 60_000)) {
+    return reply.code(429).send({ error: "Too many password reset requests. Try again later." });
+  }
+  const email = typeof request.body?.email === "string" ? request.body.email.trim().toLowerCase() : "";
+  if (email) {
+    const userRes = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [email]);
+    const user = userRes.rows[0];
+    if (user) {
+      const rawToken = randomBytes(32).toString("base64url");
+      const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+      await pool.query(
+        `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+         VALUES ($1, $2, now() + interval '30 minutes')`,
+        [user.id, tokenHash],
+      );
+      // Delivery requires EMAIL_PROVIDER_API_KEY; never log rawToken.
+    }
+  }
+  return {
+    message: "If an account with that email exists, password recovery instructions have been queued.",
+    emailDeliveryConfigured: Boolean(process.env.EMAIL_PROVIDER_API_KEY?.trim()),
+  };
+});
+
+app.post<{ Body: { token?: string; newPassword?: string } }>("/auth/password/reset", async (request, reply) => {
+  const rawToken = typeof request.body?.token === "string" ? request.body.token.trim() : "";
+  const newPassword = typeof request.body?.newPassword === "string" ? request.body.newPassword : "";
+  if (!rawToken || newPassword.length < 12 || newPassword.length > 128) {
+    return reply.code(400).send({ error: "Provide a valid reset token and a new password (12-128 characters)." });
+  }
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  const tokenRes = await pool.query<{ id: string; user_id: string }>(
+    `SELECT id, user_id FROM password_reset_tokens
+     WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()`,
+    [tokenHash],
+  );
+  const record = tokenRes.rows[0];
+  if (!record) {
+    return reply.code(400).send({ error: "Reset token is invalid or expired." });
+  }
+  const passwordHash = await hashPassword(newPassword);
+  await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, record.user_id]);
+  await pool.query("UPDATE password_reset_tokens SET used_at = now() WHERE id = $1", [record.id]);
+  await pool.query("UPDATE user_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", [record.user_id]);
+  clearSessionCookie(reply);
+  return { message: "Password updated and existing sessions revoked." };
+});
+
+app.post("/auth/email/verification/request", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  const rawToken = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  await pool.query(
+    `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at)
+     VALUES ($1, $2, now() + interval '24 hours')`,
+    [user.id, tokenHash],
+  );
+  return {
+    message: "Email verification request recorded.",
+    emailDeliveryConfigured: Boolean(process.env.EMAIL_PROVIDER_API_KEY?.trim()),
+  };
+});
+
+app.post<{ Body: { token?: string } }>("/auth/email/verification/confirm", async (request, reply) => {
+  const rawToken = typeof request.body?.token === "string" ? request.body.token.trim() : "";
+  if (!rawToken) {
+    return reply.code(400).send({ error: "Verification token is required." });
+  }
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  const res = await pool.query<{ id: string; user_id: string }>(
+    `SELECT id, user_id FROM email_verification_tokens
+     WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()`,
+    [tokenHash],
+  );
+  const record = res.rows[0];
+  if (!record) {
+    return reply.code(400).send({ error: "Verification token is invalid or expired." });
+  }
+  await pool.query("UPDATE users SET email_verified = true WHERE id = $1", [record.user_id]);
+  await pool.query("UPDATE email_verification_tokens SET used_at = now() WHERE id = $1", [record.id]);
+  return { verified: true };
 });
 
 app.addHook("onClose", async () => pool.end());

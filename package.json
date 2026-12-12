@@ -12,10 +12,14 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "dev:web": "npm run dev --workspace @mobiquenza/web"
+    "dev:web": "npm run dev --workspace @mobiquenza/web",
+    "test:integration": "tsx --test tests/integration/api.integration.test.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.0"
   }
 }

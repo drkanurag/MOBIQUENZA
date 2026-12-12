@@ -6,19 +6,41 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: "npm"
-      - run: npm ci
-      - run: npm run build
-      - run: npm test --workspace @mobiquenza/catalog
-      - run: npm test --workspace @mobiquenza/news
-      - run: npm test --workspace @mobiquenza/offers
-      - name: Docker Compose config validation
+      - name: Install dependencies
+        run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Catalogue tests
+        run: npm test --workspace @mobiquenza/catalog
+      - name: News tests
+        run: npm test --workspace @mobiquenza/news
+      - name: Offers tests
+        run: npm test --workspace @mobiquenza/offers
+      - name: Validate Docker Compose
         run: docker compose --env-file .env.example config -q
+      - name: Start isolated test environment
+        run: docker compose -p mobiquenza-ci --env-file .env.example up -d --build --wait
+      - name: Verify application health & integration tests
+        run: |
+          curl --fail http://localhost:8080/api/catalog/health
+          curl --fail http://localhost:8080/api/news/health
+          npm run test:integration
+      - name: Collect failure logs
+        if: failure()
+        run: docker compose -p mobiquenza-ci --env-file .env.example logs --no-color
+      - name: Cleanup isolated environment
+        if: always()
+        run: docker compose -p mobiquenza-ci --env-file .env.example down -v
