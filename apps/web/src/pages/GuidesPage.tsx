@@ -1,6 +1,21 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { calculateEmi } from "../utils/tools.js";
+import { formatPriceInr } from "../utils/format.js";
 
 export function GuidesPage() {
+  const [principal, setPrincipal] = useState(30000);
+  const [rate, setRate] = useState(14);
+  const [months, setMonths] = useState(12);
+  let emi = 0;
+  let total = 0;
+  try {
+    emi = calculateEmi(principal, rate, months);
+    total = emi * months;
+  } catch {
+    emi = 0;
+    total = 0;
+  }
   return (
     <div className="container page-section" style={{ display: "grid", gap: 24 }}>
       <div className="section-head">
@@ -35,6 +50,36 @@ export function GuidesPage() {
           <Link to="/upgrade-advisor" className="btn btn-secondary" style={{ marginTop: 8 }}>Open Upgrade Advisor</Link>
         </article>
       </div>
+
+      <section className="surface-card">
+        <h2 style={{ marginTop: 0 }}>EMI Estimator (Illustrative Estimate Only)</h2>
+        <p style={{ margin: "0 0 14px", color: "var(--text-secondary)", fontSize: 13.5 }}>
+          Calculate estimated monthly installments. This is a mathematical estimate, not a lender offer; bank processing fees and GST are not included.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 14 }}>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            <span>Phone Price (INR)</span>
+            <input className="input" type="number" min={1000} value={principal} onChange={(e) => setPrincipal(Number(e.target.value) || 0)} />
+          </label>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            <span>Annual Interest Rate (%)</span>
+            <input className="input" type="number" min={0} max={40} step={0.5} value={rate} onChange={(e) => setRate(Number(e.target.value) || 0)} />
+          </label>
+          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+            <span>Tenure (Months)</span>
+            <select className="select" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+              {[3, 6, 9, 12, 18, 24].map((m) => (
+                <option key={m} value={m}>{m} months</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="bento-grid">
+          <div className="bento-tile"><strong>Estimated Monthly EMI</strong><span className="tabular">{emi > 0 ? formatPriceInr(Math.round(emi)) : "—"}</span></div>
+          <div className="bento-tile"><strong>Total Interest</strong><span className="tabular">{total > 0 ? formatPriceInr(Math.round(total - principal)) : "—"}</span></div>
+          <div className="bento-tile"><strong>Total Repayment</strong><span className="tabular">{total > 0 ? formatPriceInr(Math.round(total)) : "—"}</span></div>
+        </div>
+      </section>
 
       <section className="surface-card">
         <h2 style={{ marginTop: 0 }}>Frequently Asked Questions</h2>

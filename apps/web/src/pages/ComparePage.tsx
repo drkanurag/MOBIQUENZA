@@ -6,6 +6,7 @@ import { comparePhones, getPhones, saveComparison } from "../api.js";
 import { PhoneSizeOutline } from "../components/comparison/PhoneSizeOutline.js";
 import { useAppState } from "../context/AppStateContext.js";
 import { formatPriceInr, formatRevealDate, formatSpecLabel, phoneDisplayPrice, priceTypeLabel } from "../utils/format.js";
+import { escapeCsvCell } from "../utils/tools.js";
 
 export function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -151,6 +152,19 @@ export function ComparePage() {
     });
   }, [phones, attributeKeys, specFilter, diffOnly]);
 
+  function exportCsv() {
+    const header = ["Specification", ...phones.map((p) => `${p.brand} ${p.model}`)].map(escapeCsvCell).join(",");
+    const body = rows.map((row) => [row.label, ...row.values].map(escapeCsvCell).join(","));
+    const csv = [header, ...body].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "mobiquenza-comparison.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   function exportSummary() {
     const blob = new Blob([JSON.stringify({ generatedAt: new Date().toISOString(), phones, insights: summaryInsights }, null, 2)], {
       type: "application/json",
@@ -184,8 +198,14 @@ export function ComparePage() {
           <button type="button" className="btn btn-secondary" onClick={() => { navigator.clipboard.writeText(window.location.href); showToast("Comparison link copied"); }}>
             <Share2 size={14} /> Share link
           </button>
-          <button type="button" className="btn btn-secondary" onClick={exportSummary} disabled={phones.length === 0}>
-            <Download size={14} /> Export
+          <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={phones.length === 0}>
+            <Download size={14} /> CSV
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => window.print()} disabled={phones.length === 0}>
+            Print / PDF
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={exportSummary} disabled={phones.length === 0}>
+            JSON
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => void handleSaveComparison()} disabled={phones.length < 2}>
             <Bookmark size={14} /> Save
