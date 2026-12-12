@@ -1,0 +1,16 @@
+{
+  "name": "MOBIQUENZA — India Smartphone Discovery & Comparison",
+  "short_name": "MOBIQUENZA",
+  "description": "Discover Indian smartphones, compare verified specifications, track prices, and find compatible accessories.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

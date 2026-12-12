@@ -3,6 +3,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "csv-parse/sync";
 import type { Pool, PoolClient } from "pg";
+import {
+  normalize5G,
+  normalizeLifecycle,
+  normalizePriceType,
+  normalizeRetailAvailability,
+  parseBatteryMah,
+  parseChargingWatts,
+  parseDisplayInches,
+  parseRamGb,
+  parseRefreshRateHz,
+  parseStorageGb,
+  parseWeightGrams,
+} from "./normalize.js";
+
+const SCHEMA_IMPORT_VERSION = "v2";
 
 type CsvRow = Record<string, string>;
 
@@ -56,6 +71,8 @@ export type CatalogDataset = {
   coverage: CoverageRow[];
   checksum: string;
 };
+
+export { normalize5G, type SupportStatus as Network5GStatus } from "./normalize.js";
 
 const requiredColumns = {
   "phones.csv": [
@@ -212,6 +229,7 @@ export function loadCatalogDataset(directory: string): CatalogDataset {
   const fileNames = ["phones.csv", "specifications.csv", "review_candidates.csv", "coverage.csv"] as const;
   const contents = fileNames.map((fileName) => readFileSync(join(directory, fileName)));
   const hash = createHash("sha256");
+  hash.update(SCHEMA_IMPORT_VERSION).update("\u0000");
   fileNames.forEach((fileName, index) => {
     hash.update(fileName).update("\u0000").update(contents[index]!).update("\u0000");
   });
@@ -353,38 +371,71 @@ export async function importCatalogDataset(
     await client.query("DELETE FROM catalog_coverage");
     await client.query("DELETE FROM phones WHERE source_phone_id IS NOT NULL");
 
+    const techByPhoneId = new Map<string, string>();
+    for (const spec of dataset.specifications) {
+      if (spec.specification.trim().toLowerCase() === "technology" && !techByPhoneId.has(spec.phone_id)) {
+        techByPhoneId.set(spec.phone_id, spec.value);
+      }
+    }
+
     const slugByPhoneId = new Map<string, string>();
     const phoneRows = dataset.phones.map((phone) => {
       const slug = makePhoneSlug(phone);
       slugByPhoneId.set(phone.phone_id, slug);
       const attributes = attributesFor(phone);
+      const network5GStatus = normalize5G(
+        phone.network_support,
+        phone.india_5g_bands,
+        techByPhoneId.get(phone.phone_id),
+      );
       const price = phone.price_inr ? Number(phone.price_inr) : null;
       if (price !== null && !Number.isSafeInteger(price)) {
         throw new Error(`price_inr is outside the safe integer range for ${phone.phone_id}`);
       }
+      const launchYear = Number(phone.launch_year);
+      const launchDate = phone.india_launch_date || null;
+      const priceType = normalizePriceType(price, phone.price_basis, phone.price_information);
+      const lifecycleStatus = normalizeLifecycle(
+        launchYear,
+        launchDate,
+        phone.launch_date_evidence,
+        phone.market_availability_status,
+      );
+      const retailAvailability = normalizeRetailAvailability(phone.market_availability_status);
       return [
         slug,
         phone.phone_id,
         phone.brand,
         phone.model,
-        Number(phone.launch_year),
+        launchYear,
         "Smartphone",
         summaryFor(attributes),
         JSON.stringify(specsFor(attributes)),
         colorFor(phone.brand),
         manufacturerUrl(phone.manufacturer_reference_urls),
-        phone.india_launch_date || null,
+        launchDate,
         phone.launch_date_evidence || null,
         phone.model_scope || null,
         price,
+        priceType,
         phone.price_basis || "",
         phone.price_information || "",
         phone.market_availability_status || "Not established",
+        lifecycleStatus,
+        retailAvailability,
         phone.source,
         phone.source_url,
         phone.manufacturer_reference_urls || null,
         phone.checked_as_of || null,
         JSON.stringify(attributes),
+        network5GStatus,
+        parseRamGb(phone.ram),
+        parseStorageGb(phone.storage),
+        parseBatteryMah(phone.battery_capacity_mah),
+        parseRefreshRateHz(phone.refresh_rate_hz),
+        parseDisplayInches(phone.display_size_inches),
+        parseChargingWatts(phone.wired_charging),
+        parseWeightGrams(phone.weight_g),
       ];
     });
     await insertRows(
@@ -393,22 +444,31 @@ export async function importCatalogDataset(
       [
         "slug", "source_phone_id", "brand", "model", "release_year", "category", "summary", "specs",
         "color", "manufacturer_url", "india_launch_date", "launch_date_evidence", "model_scope",
-        "price_inr", "price_basis", "price_information", "market_availability_status", "source_name",
-        "source_url", "manufacturer_reference_urls", "checked_as_of", "attributes",
+        "price_inr", "price_type", "price_basis", "price_information", "market_availability_status",
+        "lifecycle_status", "retail_availability", "source_name",
+        "source_url", "manufacturer_reference_urls", "checked_as_of", "attributes", "network_5g_status",
+        "ram_max_gb", "storage_max_gb", "battery_mah", "refresh_rate_hz", "display_inches", "wired_charging_w", "weight_g",
       ],
       phoneRows,
-      250,
+      200,
       `ON CONFLICT (slug) DO UPDATE SET
         source_phone_id = EXCLUDED.source_phone_id,
         brand = EXCLUDED.brand, model = EXCLUDED.model, release_year = EXCLUDED.release_year,
         category = EXCLUDED.category, summary = EXCLUDED.summary, specs = EXCLUDED.specs,
         color = EXCLUDED.color, manufacturer_url = EXCLUDED.manufacturer_url,
         india_launch_date = EXCLUDED.india_launch_date, launch_date_evidence = EXCLUDED.launch_date_evidence,
-        model_scope = EXCLUDED.model_scope, price_inr = EXCLUDED.price_inr, price_basis = EXCLUDED.price_basis,
-        price_information = EXCLUDED.price_information, market_availability_status = EXCLUDED.market_availability_status,
+        model_scope = EXCLUDED.model_scope, price_inr = EXCLUDED.price_inr, price_type = EXCLUDED.price_type,
+        price_basis = EXCLUDED.price_basis, price_information = EXCLUDED.price_information,
+        market_availability_status = EXCLUDED.market_availability_status,
+        lifecycle_status = EXCLUDED.lifecycle_status, retail_availability = EXCLUDED.retail_availability,
         source_name = EXCLUDED.source_name, source_url = EXCLUDED.source_url,
         manufacturer_reference_urls = EXCLUDED.manufacturer_reference_urls,
-        checked_as_of = EXCLUDED.checked_as_of, attributes = EXCLUDED.attributes, updated_at = now()`,
+        checked_as_of = EXCLUDED.checked_as_of, attributes = EXCLUDED.attributes,
+        network_5g_status = EXCLUDED.network_5g_status,
+        ram_max_gb = EXCLUDED.ram_max_gb, storage_max_gb = EXCLUDED.storage_max_gb,
+        battery_mah = EXCLUDED.battery_mah, refresh_rate_hz = EXCLUDED.refresh_rate_hz,
+        display_inches = EXCLUDED.display_inches, wired_charging_w = EXCLUDED.wired_charging_w,
+        weight_g = EXCLUDED.weight_g, updated_at = now()`,
     );
 
     const specificationRows = dataset.specifications.map((specification, index) => {
