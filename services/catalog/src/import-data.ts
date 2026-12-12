@@ -25,7 +25,7 @@ import {
   parseWeightGrams,
 } from "./normalize.js";
 
-const SCHEMA_IMPORT_VERSION = "v3";
+const SCHEMA_IMPORT_VERSION = "v4";
 
 type CsvRow = Record<string, string>;
 
@@ -556,6 +556,57 @@ export async function importCatalogDataset(
       verificationRows,
       500,
       "ON CONFLICT (phone_slug, field_name) DO NOTHING",
+    );
+
+    const variantRows: unknown[][] = [];
+    for (const phone of dataset.phones) {
+      const slug = slugByPhoneId.get(phone.phone_id)!;
+      const ramGb = parseRamGb(phone.ram);
+      const storageGb = parseStorageGb(phone.storage);
+      const price = phone.price_inr ? Number(phone.price_inr) : null;
+      const priceType = normalizePriceType(price, phone.price_basis, phone.price_information);
+      const availability = normalizeRetailAvailability(phone.market_availability_status);
+      const region = /global/i.test(phone.model_scope) && !/india/i.test(phone.model_scope) ? "GLOBAL" : "IN";
+      const variantKey = `${ramGb ?? "unk"}gb-${storageGb ?? "unk"}gb-${region.toLowerCase()}`;
+      variantRows.push([
+        slug,
+        variantKey,
+        region,
+        ramGb,
+        storageGb,
+        null,
+        colorFor(phone.brand),
+        phone.model_numbers || null,
+        price,
+        priceType,
+        availability,
+      ]);
+    }
+    await insertRows(
+      client,
+      "phone_variants",
+      [
+        "phone_slug",
+        "variant_key",
+        "region",
+        "ram_gb",
+        "storage_gb",
+        "color_name",
+        "color_hex",
+        "model_number",
+        "price_inr",
+        "price_type",
+        "availability",
+      ],
+      variantRows,
+      500,
+      `ON CONFLICT (phone_slug, variant_key) DO UPDATE SET
+        ram_gb = EXCLUDED.ram_gb,
+        storage_gb = EXCLUDED.storage_gb,
+        model_number = COALESCE(EXCLUDED.model_number, phone_variants.model_number),
+        price_inr = COALESCE(EXCLUDED.price_inr, phone_variants.price_inr),
+        price_type = EXCLUDED.price_type,
+        availability = EXCLUDED.availability`,
     );
 
     const reviewRows = dataset.reviewCandidates.map((candidate) => [

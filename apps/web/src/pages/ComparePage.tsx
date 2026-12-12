@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Bookmark, Download, Plus, Share2, X } from "lucide-react";
 import type { Phone, PhoneDetail } from "@mobiquenza/contracts";
 import { comparePhones, getPhones, saveComparison } from "../api.js";
+import { PhoneSizeOutline } from "../components/comparison/PhoneSizeOutline.js";
 import { useAppState } from "../context/AppStateContext.js";
 import { formatPriceInr, formatRevealDate, formatSpecLabel, phoneDisplayPrice, priceTypeLabel } from "../utils/format.js";
 
@@ -311,6 +312,7 @@ export function ComparePage() {
           </table>
         </div>
       )}
+      {phones.length > 0 && <PhoneSizeOutline phones={phones} />}
     </div>
   );
 }

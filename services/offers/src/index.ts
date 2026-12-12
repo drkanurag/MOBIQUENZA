@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import { Pool } from "pg";
+import { evaluatePricePosition } from "./pricing.js";
 
 const app = Fastify({ logger: true });
 const pool = process.env.DATABASE_URL
@@ -59,6 +60,17 @@ async function initializeDatabase(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS price_history_lookup_idx
       ON price_history (phone_slug, variant_key, retailer, recorded_at DESC);
+    CREATE TABLE IF NOT EXISTS notification_outbox (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      phone_slug TEXT NOT NULL,
+      target_price_inr INTEGER NOT NULL CHECK (target_price_inr > 0),
+      observed_price_inr INTEGER NOT NULL CHECK (observed_price_inr > 0),
+      channel TEXT NOT NULL DEFAULT 'email',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed', 'skipped')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      sent_at TIMESTAMPTZ
+    );
   `);
 }
 
@@ -95,10 +107,14 @@ app.get<{ Params: { slug: string } }>("/offers/phone/:slug", async (request) => 
   return { items: result.rows };
 });
 
-app.get<{ Params: { slug: string }; Querystring: { days?: string } }>(
+app.get<{ Params: { slug: string }; Querystring: { days?: string; variantKey?: string } }>(
   "/offers/price-history/:slug",
   async (request) => {
     const days = Math.min(365, Math.max(1, Number(request.query.days ?? 90) || 90));
+    const values: unknown[] = [request.params.slug, String(days)];
+    const variantCondition = request.query.variantKey
+      ? ` AND variant_key = $${values.push(request.query.variantKey)}`
+      : "";
     const result = await pool.query<{
       retailer: string;
       variantKey: string;
@@ -108,9 +124,9 @@ app.get<{ Params: { slug: string }; Querystring: { days?: string } }>(
       `SELECT retailer, variant_key AS "variantKey", price_inr AS "priceInr",
               to_char(recorded_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "recordedAt"
        FROM price_history
-       WHERE phone_slug = $1 AND recorded_at >= NOW() - ($2 || ' days')::interval
+       WHERE phone_slug = $1 AND recorded_at >= NOW() - ($2 || ' days')::interval${variantCondition}
        ORDER BY recorded_at ASC`,
-      [request.params.slug, String(days)],
+      values,
     );
     const prices = result.rows.map((r) => r.priceInr);
     return {
@@ -124,6 +140,19 @@ app.get<{ Params: { slug: string }; Querystring: { days?: string } }>(
           }
         : null,
     };
+  },
+);
+
+app.get<{ Params: { slug: string }; Querystring: { currentPriceInr?: string } }>(
+  "/offers/price-position/:slug",
+  async (request) => {
+    const res = await pool.query<{ priceInr: number }>(
+      `SELECT price_inr AS "priceInr" FROM price_history WHERE phone_slug = $1 ORDER BY recorded_at DESC LIMIT 180`,
+      [request.params.slug],
+    );
+    const historyPrices = res.rows.map((r) => r.priceInr);
+    const current = request.query.currentPriceInr ? Number(request.query.currentPriceInr) : (historyPrices[0] ?? null);
+    return evaluatePricePosition(Number.isFinite(current) ? current : null, historyPrices);
   },
 );
 

@@ -284,6 +284,22 @@ async function initializeDatabase(): Promise<void> {
       details JSONB NOT NULL DEFAULT '{}'::jsonb,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS phone_variants (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      phone_slug TEXT NOT NULL REFERENCES phones(slug) ON DELETE CASCADE,
+      variant_key TEXT NOT NULL,
+      region TEXT NOT NULL DEFAULT 'IN' CHECK (region IN ('IN', 'GLOBAL')),
+      ram_gb INTEGER,
+      storage_gb INTEGER,
+      color_name TEXT,
+      color_hex TEXT,
+      model_number TEXT,
+      price_inr INTEGER,
+      price_type TEXT NOT NULL DEFAULT 'unknown',
+      availability TEXT NOT NULL DEFAULT 'unknown',
+      UNIQUE (phone_slug, variant_key)
+    );
+    CREATE INDEX IF NOT EXISTS phone_variants_slug_idx ON phone_variants (phone_slug);
     ALTER TABLE phone_reviews ADD COLUMN IF NOT EXISTS author_user_id TEXT;
     ALTER TABLE phone_reviews ALTER COLUMN status SET DEFAULT 'pending';
   `);
@@ -753,7 +769,7 @@ app.get<{ Querystring: { slugs?: string } }>("/compare", async (request, reply) 
 });
 
 app.get<{ Params: { slug: string } }>("/phones/:slug", async (request, reply) => {
-  const [result, verifications] = await Promise.all([
+  const [result, verifications, variants] = await Promise.all([
     pool.query(
       `${phoneDetailSelect}
        WHERE p.slug = $1 AND p.source_phone_id IS NOT NULL GROUP BY p.slug`,
@@ -768,9 +784,19 @@ app.get<{ Params: { slug: string } }>("/phones/:slug", async (request, reply) =>
        ORDER BY field_name ASC`,
       [request.params.slug],
     ),
+    pool.query(
+      `SELECT id, phone_slug AS "phoneSlug", variant_key AS "variantKey", region,
+              ram_gb AS "ramGb", storage_gb AS "storageGb", color_name AS "colorName",
+              color_hex AS "colorHex", model_number AS "modelNumber",
+              price_inr AS "priceInr", price_type AS "priceType", availability
+       FROM phone_variants
+       WHERE phone_slug = $1
+       ORDER BY ram_gb ASC NULLS LAST, storage_gb ASC NULLS LAST, variant_key ASC`,
+      [request.params.slug],
+    ),
   ]);
   if (!result.rowCount) return reply.code(404).send({ error: "Phone not found" });
-  return { ...result.rows[0], verifications: verifications.rows };
+  return { ...result.rows[0], verifications: verifications.rows, variants: variants.rows };
 });
 
 app.addHook("onClose", async () => pool.end());

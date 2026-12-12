@@ -326,6 +326,18 @@ export function getPriceHistory(slug: string, days = 90, signal?: AbortSignal): 
   return request(`/api/offers/price-history/${encodeURIComponent(slug)}?days=${days}`, { signal });
 }
 
+export function getPricePosition(slug: string, currentPriceInr?: number | null, signal?: AbortSignal): Promise<{
+  verdict: "good_time_to_buy" | "near_average" | "historically_high" | "insufficient_history";
+  explanation: string;
+  lowest: number | null;
+  highest: number | null;
+  average: number | null;
+  current: number | null;
+}> {
+  const q = currentPriceInr ? `?currentPriceInr=${currentPriceInr}` : "";
+  return request(`/api/offers/price-position/${encodeURIComponent(slug)}${q}`, { signal });
+}
+
 export function getOfferAnalytics(): Promise<{ items: Array<{ retailer: string; clicks: number }> }> {
   return request("/api/offers/analytics");
 }
