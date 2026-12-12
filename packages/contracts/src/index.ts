@@ -21,8 +21,37 @@ export type ProductLifecycle =
 
 export type RetailAvailability = "in_stock" | "out_of_stock" | "preorder" | "unknown";
 
+export type UserRole = "customer" | "editor" | "moderator" | "administrator";
+
+export type VerificationStatus =
+  | "officially_verified"
+  | "independently_verified"
+  | "multiple_sources"
+  | "source_reported"
+  | "conflicting"
+  | "unverified";
+
+export type SpecificationVerification = {
+  fieldName: string;
+  verificationStatus: VerificationStatus;
+  evidenceUrl: string | null;
+  verifiedAt: string | null;
+  verificationNotes: string | null;
+};
+
 export type NormalizedSpecs = {
   network5gStatus: SupportStatus;
+  nfcStatus?: SupportStatus;
+  esimStatus?: SupportStatus;
+  wirelessChargingStatus?: SupportStatus;
+  reverseChargingStatus?: SupportStatus;
+  headphoneJackStatus?: SupportStatus;
+  expandableStorageStatus?: SupportStatus;
+  oisStatus?: SupportStatus;
+  waterResistanceStatus?: SupportStatus;
+  usbConnector?: string | null;
+  displayTech?: string | null;
+  chargingProtocol?: string | null;
   ramMaxGb: number | null;
   storageMaxGb: number | null;
   batteryMah: number | null;
@@ -68,10 +97,12 @@ export type CatalogStatistics = {
   latestYear: number | null;
   specificationCount: number;
   verifiedRecords: number;
+  verifiedSpecificationsCount?: number;
   reviewCandidatesCount: number;
   phonesWithPhoto: number;
   phonesWithInrPrice: number;
   phones5gSupported: number;
+  listed5gCount?: number;
   latestCatalogueUpdate: string | null;
   sources: Array<{ sourceName: string; count: number }>;
 };
@@ -169,6 +200,59 @@ export type PhoneDetail = Phone & {
   accessories: Accessory[];
   attributes: Record<string, string>;
   detailedSpecifications: DetailedSpecification[];
+  verifications?: SpecificationVerification[];
+  variants?: PhoneVariant[];
+};
+
+export type PhoneVariant = {
+  id: number;
+  phoneSlug: string;
+  variantKey: string;
+  region: "IN" | "GLOBAL";
+  ramGb: number | null;
+  storageGb: number | null;
+  colorName: string | null;
+  colorHex: string | null;
+  modelNumber: string | null;
+  priceInr: number | null;
+  priceType: PriceType;
+  availability: RetailAvailability;
+};
+
+export type NewsCategory =
+  | "smartphone-news"
+  | "india-tech"
+  | "upcoming-launches"
+  | "android"
+  | "apple-ios"
+  | "ai"
+  | "processors"
+  | "gadgets"
+  | "wearables"
+  | "accessories"
+  | "cybersecurity"
+  | "telecom-5g"
+  | "business-industry"
+  | "reviews"
+  | "deals"
+  | "buying-guides";
+
+export type NewsArticle = {
+  id: string;
+  sourceName: string;
+  sourceUrl: string;
+  canonicalUrl: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  author: string | null;
+  imageUrl: string | null;
+  category: string;
+  region: string | null;
+  language: string;
+  publishedAt: string;
+  tags: string[];
+  relatedPhoneSlugs: string[];
 };
 
 export type RetailerLink = {

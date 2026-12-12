@@ -1,11 +1,19 @@
-import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import Fastify, { type FastifyRequest } from "fastify";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import cookie from "@fastify/cookie";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { Pool } from "pg";
 
-type TokenPayload = { sub: string; email: string; jti?: string; exp: number };
-type AuthRequest = FastifyRequest & { user: TokenPayload };
+type UserRole = "customer" | "editor" | "moderator" | "administrator";
+type SessionUser = { id: string; email: string; role: UserRole; emailVerified: boolean; sessionId: string };
+type AuthRequest = FastifyRequest & { user: SessionUser };
+
+const SESSION_COOKIE = "mobiquenza_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const isProduction = process.env.NODE_ENV === "production";
 
 const app = Fastify({ logger: true, trustProxy: true });
+await app.register(cookie);
+
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
   : new Pool();
@@ -44,68 +52,79 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-function createToken(user: { id: string; email: string }): string {
-  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: user.id,
-      email: user.email,
-      jti: randomBytes(16).toString("hex"),
-      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 12,
-    }),
-  ).toString("base64url");
-  const content = `${header}.${payload}`;
-  const signature = createHmac("sha256", jwtSecret).update(content).digest("base64url");
-  return `${content}.${signature}`;
+function hashToken(rawToken: string): string {
+  return createHash("sha256").update(rawToken).update(jwtSecret).digest("hex");
 }
 
-async function authenticate(request: FastifyRequest, reply: { code: (status: number) => { send: (body: object) => unknown } }): Promise<boolean> {
-  const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
-  if (!token) {
+async function createSession(userId: string): Promise<string> {
+  const rawToken = randomBytes(32).toString("base64url");
+  const tokenHash = hashToken(rawToken);
+  await pool.query(
+    `INSERT INTO user_sessions (user_id, token_hash, expires_at)
+     VALUES ($1, $2, now() + ($3 || ' seconds')::interval)`,
+    [userId, tokenHash, String(SESSION_TTL_SECONDS)],
+  );
+  return rawToken;
+}
+
+function setSessionCookie(reply: FastifyReply, rawToken: string): void {
+  reply.setCookie(SESSION_COOKIE, rawToken, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+}
+
+function clearSessionCookie(reply: FastifyReply): void {
+  reply.clearCookie(SESSION_COOKIE, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+  });
+}
+
+function extractSessionToken(request: FastifyRequest): string | null {
+  const fromCookie = request.cookies?.[SESSION_COOKIE];
+  if (typeof fromCookie === "string" && fromCookie.length > 0) return fromCookie;
+  const fromHeader = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
+  return fromHeader ?? null;
+}
+
+async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+  const rawToken = extractSessionToken(request);
+  if (!rawToken) {
     reply.code(401).send({ error: "Authentication required" });
     return false;
   }
 
-  const parts = token.split(".");
-  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
-    reply.code(401).send({ error: "Invalid access token" });
+  const tokenHash = hashToken(rawToken);
+  const res = await pool.query<{
+    sessionId: string;
+    id: string;
+    email: string;
+    role: UserRole;
+    emailVerified: boolean;
+  }>(
+    `SELECT s.id AS "sessionId", u.id, u.email, u.role, u.email_verified AS "emailVerified"
+     FROM user_sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1
+       AND s.revoked_at IS NULL
+       AND s.expires_at > now()`,
+    [tokenHash],
+  );
+  const row = res.rows[0];
+  if (!row) {
+    reply.code(401).send({ error: "Session expired or invalid" });
     return false;
   }
-  const [header, payload, signature] = parts as [string, string, string];
 
-  const expected = createHmac("sha256", jwtSecret).update(`${header}.${payload}`).digest();
-  const actual = Buffer.from(signature, "base64url");
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-    reply.code(401).send({ error: "Invalid access token" });
-    return false;
-  }
-
-  try {
-    const parsedHeader = JSON.parse(Buffer.from(header, "base64url").toString("utf8")) as { alg?: string };
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as TokenPayload;
-    if (
-      parsedHeader.alg !== "HS256" ||
-      !parsed.sub ||
-      !parsed.email ||
-      !Number.isFinite(parsed.exp) ||
-      parsed.exp <= Math.floor(Date.now() / 1000)
-    ) {
-      reply.code(401).send({ error: "Expired access token" });
-      return false;
-    }
-    if (parsed.jti) {
-      const revoked = await pool.query("SELECT 1 FROM revoked_tokens WHERE jti = $1", [parsed.jti]);
-      if (revoked.rowCount && revoked.rowCount > 0) {
-        reply.code(401).send({ error: "Session has been signed out" });
-        return false;
-      }
-    }
-    (request as AuthRequest).user = parsed;
-    return true;
-  } catch {
-    reply.code(401).send({ error: "Invalid access token" });
-    return false;
-  }
+  pool.query("UPDATE user_sessions SET last_used_at = now() WHERE id = $1", [row.sessionId]).catch(() => undefined);
+  (request as AuthRequest).user = row;
+  return true;
 }
 
 async function initializeDatabase(): Promise<void> {
@@ -114,10 +133,35 @@ async function initializeDatabase(): Promise<void> {
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+      role TEXT NOT NULL DEFAULT 'customer',
+      email_verified BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'customer';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+    UPDATE users SET role = 'customer' WHERE role = 'user';
+    UPDATE users SET role = 'administrator' WHERE role = 'admin';
+    ALTER TABLE users ALTER COLUMN role SET DEFAULT 'customer';
+    ALTER TABLE users ADD CONSTRAINT users_role_check
+      CHECK (role IN ('customer', 'editor', 'moderator', 'administrator'));
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      revoked_at TIMESTAMPTZ,
+      last_used_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS user_sessions_user_idx ON user_sessions (user_id);
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ
+    );
     CREATE TABLE IF NOT EXISTS favorites (
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       phone_slug TEXT NOT NULL,
@@ -154,6 +198,19 @@ async function initializeDatabase(): Promise<void> {
       email_alerts_enabled BOOLEAN NOT NULL DEFAULT false,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS saved_news_articles (
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      article_slug TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, article_slug)
+    );
+    CREATE TABLE IF NOT EXISTS user_news_preferences (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      preferred_categories JSONB NOT NULL DEFAULT '[]'::jsonb,
+      preferred_topics JSONB NOT NULL DEFAULT '[]'::jsonb,
+      digest_frequency TEXT NOT NULL DEFAULT 'none',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
   `);
 }
 
@@ -181,13 +238,15 @@ app.post<{ Body: { email?: string; password?: string } }>("/auth/register", asyn
 
   try {
     const passwordHash = await hashPassword(password);
-    const result = await pool.query<{ id: string; email: string }>(
-      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email",
+    const result = await pool.query<{ id: string; email: string; role: UserRole; emailVerified: boolean }>(
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, role, email_verified AS \"emailVerified\"",
       [email, passwordHash],
     );
     const user = result.rows[0];
     if (!user) throw new Error("User insert returned no row");
-    return reply.code(201).send({ token: createToken(user), user });
+    const sessionToken = await createSession(user.id);
+    setSessionCookie(reply, sessionToken);
+    return reply.code(201).send({ user });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
       return reply.code(409).send({ error: "An account with this email already exists" });
@@ -209,54 +268,73 @@ app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (
   if (!email || email.length > 254 || !password || password.length > 128) {
     return reply.code(400).send({ error: "Enter a valid email address and a password of 128 characters or fewer" });
   }
-  const result = await pool.query<{ id: string; email: string; password_hash: string }>(
-    "SELECT id, email, password_hash FROM users WHERE email = $1",
+  const result = await pool.query<{
+    id: string;
+    email: string;
+    password_hash: string;
+    role: UserRole;
+    emailVerified: boolean;
+  }>(
+    "SELECT id, email, password_hash, role, email_verified AS \"emailVerified\" FROM users WHERE email = $1",
     [email],
   );
   const user = result.rows[0];
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     return reply.code(401).send({ error: "Email or password is incorrect" });
   }
-  return { token: createToken(user), user: { id: user.id, email: user.email } };
+  const sessionToken = await createSession(user.id);
+  setSessionCookie(reply, sessionToken);
+  return { user: { id: user.id, email: user.email, role: user.role, emailVerified: user.emailVerified } };
 });
 
 app.get("/auth/me", async (request, reply) => {
   if (!(await authenticate(request, reply))) return;
-  return { user: (request as AuthRequest).user };
+  const u = (request as AuthRequest).user;
+  reply.header("Cache-Control", "no-store");
+  return { user: { id: u.id, email: u.email, role: u.role, emailVerified: u.emailVerified } };
 });
 
 app.post("/auth/logout", async (request, reply) => {
+  const rawToken = extractSessionToken(request);
+  if (rawToken) {
+    await pool.query("UPDATE user_sessions SET revoked_at = now() WHERE token_hash = $1", [hashToken(rawToken)]);
+  }
+  clearSessionCookie(reply);
+  return reply.code(204).send();
+});
+
+app.post("/auth/logout-all", async (request, reply) => {
   if (!(await authenticate(request, reply))) return;
   const user = (request as AuthRequest).user;
-  if (user.jti) {
-    await pool.query(
-      "INSERT INTO revoked_tokens (jti, expires_at) VALUES ($1, to_timestamp($2)) ON CONFLICT DO NOTHING",
-      [user.jti, user.exp],
-    );
-  }
+  await pool.query("UPDATE user_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", [user.id]);
+  clearSessionCookie(reply);
   return reply.code(204).send();
 });
 
 app.get("/auth/export", async (request, reply) => {
   if (!(await authenticate(request, reply))) return;
   const user = (request as AuthRequest).user;
-  const [account, favs] = await Promise.all([
-    pool.query("SELECT id, email, created_at AS \"createdAt\" FROM users WHERE id = $1", [user.sub]),
-    pool.query("SELECT phone_slug AS \"phoneSlug\", created_at AS \"createdAt\" FROM favorites WHERE user_id = $1 ORDER BY created_at DESC", [user.sub]),
+  const [account, favs, comparisons, alerts] = await Promise.all([
+    pool.query("SELECT id, email, role, email_verified AS \"emailVerified\", created_at AS \"createdAt\" FROM users WHERE id = $1", [user.id]),
+    pool.query("SELECT phone_slug AS \"phoneSlug\", created_at AS \"createdAt\" FROM favorites WHERE user_id = $1 ORDER BY created_at DESC", [user.id]),
+    pool.query("SELECT id, title, slugs, created_at AS \"createdAt\" FROM saved_comparisons WHERE user_id = $1 ORDER BY created_at DESC", [user.id]),
+    pool.query("SELECT id, phone_slug AS \"phoneSlug\", target_price_inr AS \"targetPriceInr\", active, created_at AS \"createdAt\" FROM price_alerts WHERE user_id = $1 ORDER BY created_at DESC", [user.id]),
   ]);
-  return { account: account.rows[0] ?? null, favorites: favs.rows };
+  reply.header("Cache-Control", "no-store");
+  return {
+    account: account.rows[0] ?? null,
+    favorites: favs.rows,
+    savedComparisons: comparisons.rows,
+    priceAlerts: alerts.rows,
+  };
 });
 
 app.delete("/auth/account", async (request, reply) => {
   if (!(await authenticate(request, reply))) return;
   const user = (request as AuthRequest).user;
-  if (user.jti) {
-    await pool.query(
-      "INSERT INTO revoked_tokens (jti, expires_at) VALUES ($1, to_timestamp($2)) ON CONFLICT DO NOTHING",
-      [user.jti, user.exp],
-    );
-  }
-  await pool.query("DELETE FROM users WHERE id = $1", [user.sub]);
+  await pool.query("UPDATE user_sessions SET revoked_at = now() WHERE user_id = $1", [user.id]);
+  await pool.query("DELETE FROM users WHERE id = $1", [user.id]);
+  clearSessionCookie(reply);
   return reply.code(204).send();
 });
 
@@ -265,7 +343,7 @@ app.get("/auth/favorites", async (request, reply) => {
   const user = (request as AuthRequest).user;
   const result = await pool.query<{ phone_slug: string }>(
     "SELECT phone_slug FROM favorites WHERE user_id = $1 ORDER BY created_at DESC",
-    [user.sub],
+    [user.id],
   );
   return { items: result.rows.map((row) => row.phone_slug) };
 });
@@ -278,7 +356,7 @@ app.post<{ Params: { slug: string } }>("/auth/favorites/:slug", async (request, 
   const user = (request as AuthRequest).user;
   await pool.query(
     "INSERT INTO favorites (user_id, phone_slug) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-    [user.sub, request.params.slug],
+    [user.id, request.params.slug],
   );
   return reply.code(204).send();
 });
@@ -289,7 +367,7 @@ app.delete<{ Params: { slug: string } }>("/auth/favorites/:slug", async (request
     return reply.code(400).send({ error: "Invalid phone identifier" });
   }
   const user = (request as AuthRequest).user;
-  await pool.query("DELETE FROM favorites WHERE user_id = $1 AND phone_slug = $2", [user.sub, request.params.slug]);
+  await pool.query("DELETE FROM favorites WHERE user_id = $1 AND phone_slug = $2", [user.id, request.params.slug]);
   return reply.code(204).send();
 });
 
@@ -298,7 +376,7 @@ app.get("/auth/comparisons", async (request, reply) => {
   const user = (request as AuthRequest).user;
   const res = await pool.query(
     "SELECT id, title, slugs, to_char(created_at, 'YYYY-MM-DD') AS \"createdAt\" FROM saved_comparisons WHERE user_id = $1 ORDER BY created_at DESC",
-    [user.sub],
+    [user.id],
   );
   return { items: res.rows };
 });
@@ -311,7 +389,7 @@ app.post<{ Body: { title?: string; slugs?: string[] } }>("/auth/comparisons", as
   const title = request.body?.title?.trim().slice(0, 120) || "Saved Comparison";
   const res = await pool.query(
     "INSERT INTO saved_comparisons (user_id, title, slugs) VALUES ($1, $2, $3::jsonb) RETURNING id, title, slugs",
-    [user.sub, title, JSON.stringify(slugs)],
+    [user.id, title, JSON.stringify(slugs)],
   );
   return reply.code(201).send(res.rows[0]);
 });
@@ -323,7 +401,7 @@ app.get("/auth/alerts", async (request, reply) => {
     `SELECT id, phone_slug AS "phoneSlug", target_price_inr AS "targetPriceInr", active,
             to_char(created_at, 'YYYY-MM-DD') AS "createdAt"
      FROM price_alerts WHERE user_id = $1 ORDER BY created_at DESC`,
-    [user.sub],
+    [user.id],
   );
   return { items: res.rows };
 });
@@ -341,7 +419,7 @@ app.post<{ Body: { phoneSlug?: string; targetPriceInr?: number } }>("/auth/alert
      VALUES ($1, $2, $3, true)
      ON CONFLICT (user_id, phone_slug) DO UPDATE SET target_price_inr = EXCLUDED.target_price_inr, active = true
      RETURNING id, phone_slug AS "phoneSlug", target_price_inr AS "targetPriceInr", active`,
-    [user.sub, slug, target],
+    [user.id, slug, target],
   );
   return reply.code(201).send(res.rows[0]);
 });
@@ -349,7 +427,82 @@ app.post<{ Body: { phoneSlug?: string; targetPriceInr?: number } }>("/auth/alert
 app.delete<{ Params: { id: string } }>("/auth/alerts/:id", async (request, reply) => {
   if (!(await authenticate(request, reply))) return;
   const user = (request as AuthRequest).user;
-  await pool.query("DELETE FROM price_alerts WHERE id = $1 AND user_id = $2", [request.params.id, user.sub]);
+  await pool.query("DELETE FROM price_alerts WHERE id = $1 AND user_id = $2", [request.params.id, user.id]);
+  return reply.code(204).send();
+});
+
+app.get("/auth/preferences", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  const res = await pool.query(
+    `SELECT preferred_brands AS "preferredBrands", preferred_budget_inr AS "preferredBudgetInr",
+            current_phone_slug AS "currentPhoneSlug", email_alerts_enabled AS "emailAlertsEnabled"
+     FROM user_preferences WHERE user_id = $1`,
+    [user.id],
+  );
+  return res.rows[0] ?? {
+    preferredBrands: [],
+    preferredBudgetInr: null,
+    currentPhoneSlug: null,
+    emailAlertsEnabled: false,
+  };
+});
+
+app.put<{
+  Body: {
+    preferredBrands?: string[];
+    preferredBudgetInr?: number | null;
+    currentPhoneSlug?: string | null;
+    emailAlertsEnabled?: boolean;
+  };
+}>("/auth/preferences", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  const brands = Array.isArray(request.body?.preferredBrands) ? request.body.preferredBrands.slice(0, 12) : [];
+  const budget = request.body?.preferredBudgetInr ?? null;
+  const currentPhone = request.body?.currentPhoneSlug ?? null;
+  const emailAlerts = Boolean(request.body?.emailAlertsEnabled);
+  await pool.query(
+    `INSERT INTO user_preferences (user_id, preferred_brands, preferred_budget_inr, current_phone_slug, email_alerts_enabled, updated_at)
+     VALUES ($1, $2::jsonb, $3, $4, $5, now())
+     ON CONFLICT (user_id) DO UPDATE SET
+       preferred_brands = EXCLUDED.preferred_brands,
+       preferred_budget_inr = EXCLUDED.preferred_budget_inr,
+       current_phone_slug = EXCLUDED.current_phone_slug,
+       email_alerts_enabled = EXCLUDED.email_alerts_enabled,
+       updated_at = now()`,
+    [user.id, JSON.stringify(brands), budget, currentPhone, emailAlerts],
+  );
+  return { preferredBrands: brands, preferredBudgetInr: budget, currentPhoneSlug: currentPhone, emailAlertsEnabled: emailAlerts };
+});
+
+app.get("/auth/news/saved", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  const res = await pool.query<{ article_slug: string }>(
+    "SELECT article_slug FROM saved_news_articles WHERE user_id = $1 ORDER BY created_at DESC",
+    [user.id],
+  );
+  return { items: res.rows.map((r) => r.article_slug) };
+});
+
+app.post<{ Params: { slug: string } }>("/auth/news/saved/:slug", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  await pool.query(
+    "INSERT INTO saved_news_articles (user_id, article_slug) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+    [user.id, request.params.slug],
+  );
+  return reply.code(204).send();
+});
+
+app.delete<{ Params: { slug: string } }>("/auth/news/saved/:slug", async (request, reply) => {
+  if (!(await authenticate(request, reply))) return;
+  const user = (request as AuthRequest).user;
+  await pool.query("DELETE FROM saved_news_articles WHERE user_id = $1 AND article_slug = $2", [
+    user.id,
+    request.params.slug,
+  ]);
   return reply.code(204).send();
 });
 

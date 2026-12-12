@@ -153,8 +153,12 @@ export function normalizeLifecycle(
 ): ProductLifecycle {
   const status = (availabilityStatus ?? "").toLowerCase();
   const evidence = (launchEvidence ?? "").toLowerCase();
-  if (status.includes("discontinued")) return "discontinued";
-  if (evidence.includes("rumored")) return "rumored";
+  const isNotEstablished =
+    /\bdiscontinued\s+status\s+not\s+established\b/i.test(status) ||
+    /\bnot\s+discontinued\b/i.test(status);
+  if (!isNotEstablished && /\bdiscontinued\b/i.test(status)) return "discontinued";
+  if (evidence.includes("rumored") || status.includes("rumored")) return "rumored";
+  if (evidence.includes("announced") && !status.includes("available")) return "announced";
   if (evidence.includes("upcoming") || status.includes("upcoming")) return "upcoming";
 
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -170,4 +174,134 @@ export function normalizeRetailAvailability(availabilityStatus?: string | null):
   if (status.includes("out of stock")) return "out_of_stock";
   if (status.includes("preorder") || status.includes("pre-order")) return "preorder";
   return "unknown";
+}
+
+export function normalizeBooleanFeature(raw?: string | null): SupportStatus {
+  if (!raw?.trim()) return "unknown";
+  const value = raw.trim().toLowerCase();
+  if (/^(not specified|unknown|n\/a|na|tbd|unspecified|not established)$/i.test(value)) {
+    return "unknown";
+  }
+
+  const negative =
+    /\b(not supported|not available|unsupported|not included|does not support|no support|absent)\b/i.test(value) ||
+    /^(no|none|false|absent)$/i.test(value);
+
+  const withoutNegatedPhrases = value.replace(
+    /\b(not supported|not available|unsupported|not included|does not support|no support)\b/gi,
+    "",
+  );
+  const positive =
+    /^(yes|true|supported|available|included)$/i.test(value) ||
+    /\b(yes|supported|available|included)\b/i.test(withoutNegatedPhrases);
+
+  if (negative && positive) return "unknown";
+  if (negative) return "not_supported";
+  if (positive) return "supported";
+  return "unknown";
+}
+
+export function normalizeNfc(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  const v = raw.toLowerCase();
+  if (/\b(nfc|google pay|tap to pay|market\/region dependent)\b/i.test(v) && !/\bno\b/i.test(v)) {
+    return "supported";
+  }
+  return "unknown";
+}
+
+export function normalizeEsim(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  const v = raw.toLowerCase();
+  if (/\besim\b/i.test(v) && !/\b(no esim|not supported|unsupported)\b/i.test(v)) {
+    return "supported";
+  }
+  return "unknown";
+}
+
+export function normalizeWirelessCharging(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  if (/\b\d+\s*w\b|\bmagsafe\b|\bqi2?\b|\bwireless\b/i.test(raw)) return "supported";
+  return "unknown";
+}
+
+export function normalizeReverseCharging(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  if (/\b(reverse|powershare|wireless|wired|\d+\s*w)\b/i.test(raw)) return "supported";
+  return "unknown";
+}
+
+export function normalizeHeadphoneJack(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  if (/\b3\.5\s*mm\b/i.test(raw) && !/\bno\b/i.test(raw)) return "supported";
+  return "unknown";
+}
+
+export function normalizeExpandableStorage(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  if (/\b(microsd|sdxc|dedicated slot|shared sim slot)\b/i.test(raw)) return "supported";
+  return "unknown";
+}
+
+export function normalizeOis(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  if (/\bois\b/i.test(raw) && !/\bno\s+ois\b/i.test(raw)) return "supported";
+  return "unknown";
+}
+
+export function normalizeWaterResistance(raw?: string | null): SupportStatus {
+  const base = normalizeBooleanFeature(raw);
+  if (base !== "unknown") return base;
+  if (!raw?.trim()) return "unknown";
+  if (/\bip\d{2}[a-z]?\b|\bwater\s+resistant\b|\bsplash\b/i.test(raw)) return "supported";
+  return "unknown";
+}
+
+export function normalizeUsbConnector(raw?: string | null): string | null {
+  if (!raw?.trim()) return null;
+  const v = raw.toLowerCase();
+  if (v.includes("type-c") || v.includes("usb-c")) return "USB-C";
+  if (v.includes("lightning")) return "Lightning";
+  if (v.includes("microusb") || v.includes("micro-usb")) return "Micro-USB";
+  return null;
+}
+
+export function normalizeDisplayTech(raw?: string | null): string | null {
+  if (!raw?.trim()) return null;
+  const v = raw.toLowerCase();
+  if (v.includes("ltpo") && (v.includes("amoled") || v.includes("oled"))) return "LTPO AMOLED";
+  if (v.includes("super amoled")) return "Super AMOLED";
+  if (v.includes("amoled")) return "AMOLED";
+  if (v.includes("poled") || v.includes("p-oled")) return "P-OLED";
+  if (v.includes("oled")) return "OLED";
+  if (v.includes("ips")) return "IPS LCD";
+  if (v.includes("lcd") || v.includes("pls") || v.includes("tft")) return "LCD";
+  return null;
+}
+
+export function normalizeChargingProtocol(raw?: string | null): string | null {
+  if (!raw?.trim()) return null;
+  const matches: string[] = [];
+  if (/\bpd\b|\bpower delivery\b/i.test(raw)) matches.push("USB PD");
+  if (/\bpps\b/i.test(raw)) matches.push("PPS");
+  if (/\bsupervooc\b|\bvooc\b/i.test(raw)) matches.push("SuperVOOC");
+  if (/\bhypercharge\b/i.test(raw)) matches.push("HyperCharge");
+  if (/\bqc\d|\bquick charge\b/i.test(raw)) matches.push("Quick Charge");
+  if (/\bmagsafe\b/i.test(raw)) matches.push("MagSafe");
+  if (/\bqi2?\b/i.test(raw)) matches.push("Qi");
+  return matches.length > 0 ? matches.join(" / ") : null;
 }

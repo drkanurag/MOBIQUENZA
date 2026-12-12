@@ -18,5 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test --workspace @mobiquenza/catalog
+      - run: npm test --workspace @mobiquenza/news
+      - run: npm test --workspace @mobiquenza/offers
       - name: Docker Compose config validation
         run: docker compose --env-file .env.example config -q

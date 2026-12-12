@@ -5,9 +5,17 @@ import { parse } from "csv-parse/sync";
 import type { Pool, PoolClient } from "pg";
 import {
   normalize5G,
+  normalizeEsim,
+  normalizeExpandableStorage,
+  normalizeHeadphoneJack,
   normalizeLifecycle,
+  normalizeNfc,
+  normalizeOis,
   normalizePriceType,
   normalizeRetailAvailability,
+  normalizeReverseCharging,
+  normalizeWaterResistance,
+  normalizeWirelessCharging,
   parseBatteryMah,
   parseChargingWatts,
   parseDisplayInches,
@@ -17,7 +25,7 @@ import {
   parseWeightGrams,
 } from "./normalize.js";
 
-const SCHEMA_IMPORT_VERSION = "v2";
+const SCHEMA_IMPORT_VERSION = "v4";
 
 type CsvRow = Record<string, string>;
 
@@ -369,7 +377,15 @@ export async function importCatalogDataset(
     await client.query("BEGIN");
     await client.query("DELETE FROM launch_review_candidates");
     await client.query("DELETE FROM catalog_coverage");
-    await client.query("DELETE FROM phones WHERE source_phone_id IS NOT NULL");
+
+    // Preserve existing stable slugs by source_phone_id so model renames never break URLs, reviews, or reports.
+    const existingSlugsRes = await client.query<{ source_phone_id: string; slug: string }>(
+      "SELECT source_phone_id, slug FROM phones WHERE source_phone_id IS NOT NULL",
+    );
+    const existingSlugBySourceId = new Map<string, string>();
+    for (const row of existingSlugsRes.rows) {
+      existingSlugBySourceId.set(row.source_phone_id, row.slug);
+    }
 
     const techByPhoneId = new Map<string, string>();
     for (const spec of dataset.specifications) {
@@ -379,15 +395,27 @@ export async function importCatalogDataset(
     }
 
     const slugByPhoneId = new Map<string, string>();
+    const importedSourceIds: string[] = [];
+    const importedSlugs: string[] = [];
     const phoneRows = dataset.phones.map((phone) => {
-      const slug = makePhoneSlug(phone);
+      const slug = existingSlugBySourceId.get(phone.phone_id) ?? makePhoneSlug(phone);
       slugByPhoneId.set(phone.phone_id, slug);
+      importedSourceIds.push(phone.phone_id);
+      importedSlugs.push(slug);
       const attributes = attributesFor(phone);
       const network5GStatus = normalize5G(
         phone.network_support,
         phone.india_5g_bands,
         techByPhoneId.get(phone.phone_id),
       );
+      const nfcStatus = normalizeNfc(phone.nfc);
+      const esimStatus = normalizeEsim(phone.sim || phone.network_support);
+      const wirelessChargingStatus = normalizeWirelessCharging(phone.wireless_charging);
+      const reverseChargingStatus = normalizeReverseCharging(phone.reverse_charging);
+      const headphoneJackStatus = normalizeHeadphoneJack(phone.audio_jack_3_5mm);
+      const expandableStorageStatus = normalizeExpandableStorage(phone.card_slot || phone.storage);
+      const oisStatus = normalizeOis(phone.rear_cameras);
+      const waterResistanceStatus = normalizeWaterResistance(phone.ingress_protection);
       const price = phone.price_inr ? Number(phone.price_inr) : null;
       if (price !== null && !Number.isSafeInteger(price)) {
         throw new Error(`price_inr is outside the safe integer range for ${phone.phone_id}`);
@@ -429,6 +457,14 @@ export async function importCatalogDataset(
         phone.checked_as_of || null,
         JSON.stringify(attributes),
         network5GStatus,
+        nfcStatus,
+        esimStatus,
+        wirelessChargingStatus,
+        reverseChargingStatus,
+        headphoneJackStatus,
+        expandableStorageStatus,
+        oisStatus,
+        waterResistanceStatus,
         parseRamGb(phone.ram),
         parseStorageGb(phone.storage),
         parseBatteryMah(phone.battery_capacity_mah),
@@ -447,12 +483,13 @@ export async function importCatalogDataset(
         "price_inr", "price_type", "price_basis", "price_information", "market_availability_status",
         "lifecycle_status", "retail_availability", "source_name",
         "source_url", "manufacturer_reference_urls", "checked_as_of", "attributes", "network_5g_status",
+        "nfc_status", "esim_status", "wireless_charging_status", "reverse_charging_status",
+        "headphone_jack_status", "expandable_storage_status", "ois_status", "water_resistance_status",
         "ram_max_gb", "storage_max_gb", "battery_mah", "refresh_rate_hz", "display_inches", "wired_charging_w", "weight_g",
       ],
       phoneRows,
       200,
-      `ON CONFLICT (slug) DO UPDATE SET
-        source_phone_id = EXCLUDED.source_phone_id,
+      `ON CONFLICT (source_phone_id) WHERE source_phone_id IS NOT NULL DO UPDATE SET
         brand = EXCLUDED.brand, model = EXCLUDED.model, release_year = EXCLUDED.release_year,
         category = EXCLUDED.category, summary = EXCLUDED.summary, specs = EXCLUDED.specs,
         color = EXCLUDED.color, manufacturer_url = EXCLUDED.manufacturer_url,
@@ -465,10 +502,32 @@ export async function importCatalogDataset(
         manufacturer_reference_urls = EXCLUDED.manufacturer_reference_urls,
         checked_as_of = EXCLUDED.checked_as_of, attributes = EXCLUDED.attributes,
         network_5g_status = EXCLUDED.network_5g_status,
+        nfc_status = EXCLUDED.nfc_status, esim_status = EXCLUDED.esim_status,
+        wireless_charging_status = EXCLUDED.wireless_charging_status,
+        reverse_charging_status = EXCLUDED.reverse_charging_status,
+        headphone_jack_status = EXCLUDED.headphone_jack_status,
+        expandable_storage_status = EXCLUDED.expandable_storage_status,
+        ois_status = EXCLUDED.ois_status, water_resistance_status = EXCLUDED.water_resistance_status,
         ram_max_gb = EXCLUDED.ram_max_gb, storage_max_gb = EXCLUDED.storage_max_gb,
         battery_mah = EXCLUDED.battery_mah, refresh_rate_hz = EXCLUDED.refresh_rate_hz,
         display_inches = EXCLUDED.display_inches, wired_charging_w = EXCLUDED.wired_charging_w,
-        weight_g = EXCLUDED.weight_g, updated_at = now()`,
+        weight_g = EXCLUDED.weight_g, catalog_active = TRUE, last_imported_at = now(), archived_at = NULL, updated_at = now()`,
+    );
+
+    // Mark phones absent from the new snapshot inactive rather than deleting them (preserves customer reviews & reports).
+    await client.query(
+      `UPDATE phones
+       SET catalog_active = FALSE,
+           archived_at = COALESCE(archived_at, now())
+       WHERE source_phone_id IS NOT NULL
+         AND NOT (source_phone_id = ANY($1::text[]))`,
+      [importedSourceIds],
+    );
+
+    // Replace specifications only for imported slugs without touching phones rows.
+    await client.query(
+      "DELETE FROM phone_specifications WHERE phone_slug = ANY($1::text[])",
+      [importedSlugs],
     );
 
     const specificationRows = dataset.specifications.map((specification, index) => {
@@ -482,6 +541,72 @@ export async function importCatalogDataset(
       ["phone_slug", "ordinal", "specification", "value", "source_url"],
       specificationRows,
       1000,
+    );
+
+    // Seed baseline source_reported / unverified specification_verifications without overwriting manual verifications.
+    const verificationRows = dataset.phones.map((phone) => {
+      const slug = slugByPhoneId.get(phone.phone_id)!;
+      const status = phone.source_url ? "source_reported" : "unverified";
+      return [slug, "general_catalogue", status, phone.source_url || null, phone.checked_as_of || null];
+    });
+    await insertRows(
+      client,
+      "specification_verifications",
+      ["phone_slug", "field_name", "verification_status", "evidence_url", "verified_at"],
+      verificationRows,
+      500,
+      "ON CONFLICT (phone_slug, field_name) DO NOTHING",
+    );
+
+    const variantRows: unknown[][] = [];
+    for (const phone of dataset.phones) {
+      const slug = slugByPhoneId.get(phone.phone_id)!;
+      const ramGb = parseRamGb(phone.ram);
+      const storageGb = parseStorageGb(phone.storage);
+      const price = phone.price_inr ? Number(phone.price_inr) : null;
+      const priceType = normalizePriceType(price, phone.price_basis, phone.price_information);
+      const availability = normalizeRetailAvailability(phone.market_availability_status);
+      const region = /global/i.test(phone.model_scope) && !/india/i.test(phone.model_scope) ? "GLOBAL" : "IN";
+      const variantKey = `${ramGb ?? "unk"}gb-${storageGb ?? "unk"}gb-${region.toLowerCase()}`;
+      variantRows.push([
+        slug,
+        variantKey,
+        region,
+        ramGb,
+        storageGb,
+        null,
+        colorFor(phone.brand),
+        phone.model_numbers || null,
+        price,
+        priceType,
+        availability,
+      ]);
+    }
+    await insertRows(
+      client,
+      "phone_variants",
+      [
+        "phone_slug",
+        "variant_key",
+        "region",
+        "ram_gb",
+        "storage_gb",
+        "color_name",
+        "color_hex",
+        "model_number",
+        "price_inr",
+        "price_type",
+        "availability",
+      ],
+      variantRows,
+      500,
+      `ON CONFLICT (phone_slug, variant_key) DO UPDATE SET
+        ram_gb = EXCLUDED.ram_gb,
+        storage_gb = EXCLUDED.storage_gb,
+        model_number = COALESCE(EXCLUDED.model_number, phone_variants.model_number),
+        price_inr = COALESCE(EXCLUDED.price_inr, phone_variants.price_inr),
+        price_type = EXCLUDED.price_type,
+        availability = EXCLUDED.availability`,
     );
 
     const reviewRows = dataset.reviewCandidates.map((candidate) => [

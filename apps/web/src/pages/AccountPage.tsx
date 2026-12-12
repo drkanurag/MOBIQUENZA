@@ -7,6 +7,7 @@ import {
   exportAccountData,
   getPriceAlerts,
   getSavedComparisons,
+  logoutAllDevices,
 } from "../api.js";
 import { useAppState } from "../context/AppStateContext.js";
 import { formatPriceInr } from "../utils/format.js";
@@ -18,13 +19,13 @@ export function AccountPage() {
 
   useEffect(() => {
     if (!session) return;
-    getSavedComparisons(session.token).then((r) => setComparisons(r.items)).catch(() => undefined);
-    getPriceAlerts(session.token).then((r) => setAlerts(r.items)).catch(() => undefined);
+    getSavedComparisons().then((r) => setComparisons(r.items)).catch(() => undefined);
+    getPriceAlerts().then((r) => setAlerts(r.items)).catch(() => undefined);
   }, [session]);
 
   async function handleExport() {
     if (!session) return;
-    const data = await exportAccountData(session.token);
+    const data = await exportAccountData();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -36,7 +37,7 @@ export function AccountPage() {
 
   async function handleDeleteAccount() {
     if (!session || !window.confirm("Permanently delete your MOBIQUENZA account and saved data?")) return;
-    await deleteAccount(session.token);
+    await deleteAccount();
     await signOut();
     showToast("Account deleted.");
   }
@@ -66,6 +67,13 @@ export function AccountPage() {
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => void signOut()}>
             <LogOut size={14} /> Sign out
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void logoutAllDevices().then(() => signOut()).then(() => showToast("Signed out of all devices."))}
+          >
+            Sign out all devices
           </button>
           <button type="button" className="btn btn-ghost" style={{ color: "var(--danger)" }} onClick={() => void handleDeleteAccount()}>
             <Trash2 size={14} /> Delete account
@@ -103,7 +111,7 @@ export function AccountPage() {
             {alerts.map((a) => (
               <div key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}>
                 <Link to={`/phones/${a.phoneSlug}`} style={{ color: "var(--primary)" }}>{a.phoneSlug} ≤ {formatPriceInr(a.targetPriceInr)}</Link>
-                <button type="button" className="btn btn-ghost" style={{ padding: 2 }} onClick={() => void deletePriceAlert(session.token, a.id).then(() => setAlerts((curr) => curr.filter((x) => x.id !== a.id)))}>
+                <button type="button" className="btn btn-ghost" style={{ padding: 2 }} onClick={() => void deletePriceAlert(a.id).then(() => setAlerts((curr) => curr.filter((x) => x.id !== a.id)))}>
                   <Trash2 size={12} />
                 </button>
               </div>

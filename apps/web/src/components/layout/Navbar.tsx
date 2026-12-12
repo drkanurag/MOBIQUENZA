@@ -57,6 +57,9 @@ export function Navbar() {
             <NavLink to="/launches" className={({ isActive }) => `nav-link ${isActive ? "is-active" : ""}`}>
               {t(lang, "launches")}
             </NavLink>
+            <NavLink to="/news" className={({ isActive }) => `nav-link ${isActive ? "is-active" : ""}`}>
+              Pulse
+            </NavLink>
             <NavLink to="/guides" className={({ isActive }) => `nav-link ${isActive ? "is-active" : ""}`}>
               {t(lang, "guides")}
             </NavLink>

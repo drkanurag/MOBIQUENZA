@@ -1,4 +1,5 @@
-import Fastify from "fastify";
+import { timingSafeEqual } from "node:crypto";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { Pool } from "pg";
 import { fileURLToPath } from "node:url";
 import { accessoryTypes, evaluateAccessoryCompatibility } from "./seed.js";
@@ -16,6 +17,58 @@ const app = Fastify({ logger: true });
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
   : new Pool();
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function validateAdminKey(provided: unknown): boolean {
+  const configured = process.env.ADMIN_API_KEY?.trim();
+  if (!configured) return false;
+  if (typeof provided !== "string") return false;
+  return safeEqual(provided, configured);
+}
+
+const ADMIN_ROLES = new Set(["administrator", "editor", "moderator"]);
+
+function isAuthorizedAdmin(request: FastifyRequest, allowedRoles = ADMIN_ROLES): boolean {
+  if (validateAdminKey(request.headers["x-admin-key"])) return true;
+  const role = request.headers["x-user-role"];
+  const userId = request.headers["x-user-id"];
+  return typeof userId === "string" && userId.length > 0 && typeof role === "string" && allowedRoles.has(role);
+}
+
+function requireAdmin(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  allowedRoles = ADMIN_ROLES,
+): boolean {
+  if (!isAuthorizedAdmin(request, allowedRoles)) {
+    reply.code(403).send({ error: "Administrator authorization required" });
+    return false;
+  }
+  reply.header("Cache-Control", "no-store");
+  return true;
+}
+
+async function logAdminAction(
+  request: FastifyRequest,
+  action: string,
+  targetType: string,
+  targetId: string,
+  details: Record<string, unknown> = {},
+): Promise<void> {
+  const actorUserId = typeof request.headers["x-user-id"] === "string" ? request.headers["x-user-id"] : null;
+  const actorEmail = typeof request.headers["x-user-email"] === "string" ? request.headers["x-user-email"] : "api-key";
+  const actorRole = typeof request.headers["x-user-role"] === "string" ? request.headers["x-user-role"] : "administrator";
+  await pool.query(
+    `INSERT INTO admin_audit_log (actor_user_id, actor_email, actor_role, action, target_type, target_id, details)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+    [actorUserId, actorEmail, actorRole, action, targetType, targetId, JSON.stringify(details)],
+  );
+}
 
 async function initializeDatabase(): Promise<void> {
   await pool.query(`
@@ -78,6 +131,25 @@ async function initializeDatabase(): Promise<void> {
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS display_inches NUMERIC(4,2);
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS wired_charging_w INTEGER;
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS weight_g NUMERIC(6,2);
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS catalog_active BOOLEAN NOT NULL DEFAULT TRUE;
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS last_imported_at TIMESTAMPTZ;
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS nfc_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (nfc_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS esim_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (esim_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS wireless_charging_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (wireless_charging_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS reverse_charging_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (reverse_charging_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS headphone_jack_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (headphone_jack_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS expandable_storage_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (expandable_storage_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS ois_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (ois_status IN ('supported', 'not_supported', 'unknown'));
+    ALTER TABLE phones ADD COLUMN IF NOT EXISTS water_resistance_status TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (water_resistance_status IN ('supported', 'not_supported', 'unknown'));
     ALTER TABLE phones ADD COLUMN IF NOT EXISTS search_document TSVECTOR GENERATED ALWAYS AS (
       to_tsvector('simple', brand || ' ' || model || ' ' || category || ' ' || summary || ' ' || specs::text)
     ) STORED;
@@ -183,6 +255,53 @@ async function initializeDatabase(): Promise<void> {
       status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS specification_verifications (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      phone_slug TEXT NOT NULL REFERENCES phones(slug) ON DELETE CASCADE,
+      field_name TEXT NOT NULL,
+      verification_status TEXT NOT NULL
+        CHECK (verification_status IN (
+          'officially_verified',
+          'independently_verified',
+          'multiple_sources',
+          'source_reported',
+          'conflicting',
+          'unverified'
+        )),
+      evidence_url TEXT,
+      verified_at TIMESTAMPTZ,
+      verification_notes TEXT,
+      UNIQUE (phone_slug, field_name)
+    );
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      actor_user_id TEXT,
+      actor_email TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      action TEXT NOT NULL,
+      target_type TEXT NOT NULL,
+      target_id TEXT NOT NULL,
+      details JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS phone_variants (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      phone_slug TEXT NOT NULL REFERENCES phones(slug) ON DELETE CASCADE,
+      variant_key TEXT NOT NULL,
+      region TEXT NOT NULL DEFAULT 'IN' CHECK (region IN ('IN', 'GLOBAL')),
+      ram_gb INTEGER,
+      storage_gb INTEGER,
+      color_name TEXT,
+      color_hex TEXT,
+      model_number TEXT,
+      price_inr INTEGER,
+      price_type TEXT NOT NULL DEFAULT 'unknown',
+      availability TEXT NOT NULL DEFAULT 'unknown',
+      UNIQUE (phone_slug, variant_key)
+    );
+    CREATE INDEX IF NOT EXISTS phone_variants_slug_idx ON phone_variants (phone_slug);
+    ALTER TABLE phone_reviews ADD COLUMN IF NOT EXISTS author_user_id TEXT;
+    ALTER TABLE phone_reviews ALTER COLUMN status SET DEFAULT 'pending';
   `);
 
   for (const item of accessoryTypes) {
@@ -503,6 +622,7 @@ app.get("/statistics", async () => {
       latestYear: number | null;
       specificationCount: string;
       verifiedRecords: string;
+      verifiedSpecificationsCount: string;
       reviewCandidatesCount: string;
       phonesWithPhoto: string;
       phonesWithInrPrice: string;
@@ -515,11 +635,12 @@ app.get("/statistics", async () => {
         MIN(release_year) AS "earliestYear",
         MAX(release_year) AS "latestYear",
         (SELECT COUNT(*)::text FROM phone_specifications) AS "specificationCount",
-        COUNT(*) FILTER (
-          WHERE checked_as_of IS NOT NULL
-            AND source_url IS NOT NULL
-            AND manufacturer_url IS NOT NULL
-        )::text AS "verifiedRecords",
+        (SELECT COUNT(DISTINCT phone_slug)::text
+         FROM specification_verifications
+         WHERE verification_status IN ('officially_verified', 'independently_verified', 'multiple_sources')) AS "verifiedRecords",
+        (SELECT COUNT(*)::text
+         FROM specification_verifications
+         WHERE verification_status IN ('officially_verified', 'independently_verified', 'multiple_sources')) AS "verifiedSpecificationsCount",
         (SELECT COUNT(*)::text FROM launch_review_candidates) AS "reviewCandidatesCount",
         COUNT(*) FILTER (
           WHERE NULLIF(attributes->>'photo_url', '') IS NOT NULL
@@ -540,6 +661,7 @@ app.get("/statistics", async () => {
     `),
   ]);
   const row = stats.rows[0];
+  const listed5gCount = Number(row?.phones5gSupported ?? 0);
   return {
     totalPhones: Number(row?.totalPhones ?? 0),
     totalBrands: Number(row?.totalBrands ?? 0),
@@ -547,10 +669,12 @@ app.get("/statistics", async () => {
     latestYear: row?.latestYear ?? null,
     specificationCount: Number(row?.specificationCount ?? 0),
     verifiedRecords: Number(row?.verifiedRecords ?? 0),
+    verifiedSpecificationsCount: Number(row?.verifiedSpecificationsCount ?? 0),
     reviewCandidatesCount: Number(row?.reviewCandidatesCount ?? 0),
     phonesWithPhoto: Number(row?.phonesWithPhoto ?? 0),
     phonesWithInrPrice: Number(row?.phonesWithInrPrice ?? 0),
-    phones5gSupported: Number(row?.phones5gSupported ?? 0),
+    phones5gSupported: listed5gCount,
+    listed5gCount,
     latestCatalogueUpdate: row?.latestCatalogueUpdate ?? null,
     sources: sources.rows.map((s) => ({ sourceName: s.sourceName, count: Number(s.count) })),
   };
@@ -591,6 +715,14 @@ const phoneDetailSelect = `
          p.retail_availability AS "retailAvailability",
          json_build_object(
            'network5gStatus', p.network_5g_status,
+           'nfcStatus', p.nfc_status,
+           'esimStatus', p.esim_status,
+           'wirelessChargingStatus', p.wireless_charging_status,
+           'reverseChargingStatus', p.reverse_charging_status,
+           'headphoneJackStatus', p.headphone_jack_status,
+           'expandableStorageStatus', p.expandable_storage_status,
+           'oisStatus', p.ois_status,
+           'waterResistanceStatus', p.water_resistance_status,
            'ramMaxGb', p.ram_max_gb,
            'storageMaxGb', p.storage_max_gb,
            'batteryMah', p.battery_mah,
@@ -637,13 +769,34 @@ app.get<{ Querystring: { slugs?: string } }>("/compare", async (request, reply) 
 });
 
 app.get<{ Params: { slug: string } }>("/phones/:slug", async (request, reply) => {
-  const result = await pool.query(
-    `${phoneDetailSelect}
-     WHERE p.slug = $1 AND p.source_phone_id IS NOT NULL GROUP BY p.slug`,
-    [request.params.slug],
-  );
+  const [result, verifications, variants] = await Promise.all([
+    pool.query(
+      `${phoneDetailSelect}
+       WHERE p.slug = $1 AND p.source_phone_id IS NOT NULL GROUP BY p.slug`,
+      [request.params.slug],
+    ),
+    pool.query(
+      `SELECT field_name AS "fieldName", verification_status AS "verificationStatus",
+              evidence_url AS "evidenceUrl", to_char(verified_at, 'YYYY-MM-DD') AS "verifiedAt",
+              verification_notes AS "verificationNotes"
+       FROM specification_verifications
+       WHERE phone_slug = $1
+       ORDER BY field_name ASC`,
+      [request.params.slug],
+    ),
+    pool.query(
+      `SELECT id, phone_slug AS "phoneSlug", variant_key AS "variantKey", region,
+              ram_gb AS "ramGb", storage_gb AS "storageGb", color_name AS "colorName",
+              color_hex AS "colorHex", model_number AS "modelNumber",
+              price_inr AS "priceInr", price_type AS "priceType", availability
+       FROM phone_variants
+       WHERE phone_slug = $1
+       ORDER BY ram_gb ASC NULLS LAST, storage_gb ASC NULLS LAST, variant_key ASC`,
+      [request.params.slug],
+    ),
+  ]);
   if (!result.rowCount) return reply.code(404).send({ error: "Phone not found" });
-  return result.rows[0];
+  return { ...result.rows[0], verifications: verifications.rows, variants: variants.rows };
 });
 
 app.addHook("onClose", async () => pool.end());
@@ -802,8 +955,7 @@ app.get<{
             p.attributes
      FROM phones p
      WHERE ${conditions.join(" AND ")}
-     ORDER BY p.release_year DESC, p.price_inr DESC NULLS LAST
-     LIMIT 180`,
+     ORDER BY p.release_year DESC, p.price_inr DESC NULLS LAST`,
     values,
   );
 
@@ -989,10 +1141,14 @@ app.post<{
     body?: string;
   };
 }>("/phones/:slug/reviews", async (request, reply) => {
+  const userId = typeof request.headers["x-user-id"] === "string" ? request.headers["x-user-id"] : null;
+  if (!userId) {
+    return reply.code(401).send({ error: "Sign in to submit a smartphone review." });
+  }
   const b = request.body ?? {};
   const title = typeof b.title === "string" ? b.title.trim() : "";
   const body = typeof b.body === "string" ? b.body.trim() : "";
-  const author = typeof b.authorLabel === "string" && b.authorLabel.trim() ? b.authorLabel.trim().slice(0, 60) : "Mobiquenza Reader";
+  const author = typeof b.authorLabel === "string" && b.authorLabel.trim() ? b.authorLabel.trim().slice(0, 60) : "Mobiquenza Member";
   const scores = [b.overall, b.camera, b.battery, b.performance, b.display, b.software, b.value].map((v) =>
     Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 5 ? Number(v) : 0,
   );
@@ -1001,10 +1157,10 @@ app.post<{
   }
   const inserted = await pool.query(
     `INSERT INTO phone_reviews
-      (phone_slug, author_label, ownership_duration, overall, camera, battery, performance, display, software, value_rating, title, body)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-     RETURNING id, to_char(created_at, 'YYYY-MM-DD') AS "createdAt"`,
-    [request.params.slug, author, b.ownershipDuration?.slice(0, 40) ?? null, ...scores, title, body],
+      (phone_slug, author_user_id, author_label, ownership_duration, overall, camera, battery, performance, display, software, value_rating, title, body, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'pending')
+     RETURNING id, status, to_char(created_at, 'YYYY-MM-DD') AS "createdAt"`,
+    [request.params.slug, userId, author, b.ownershipDuration?.slice(0, 40) ?? null, ...scores, title, body],
   );
   return reply.code(201).send(inserted.rows[0]);
 });
@@ -1028,35 +1184,123 @@ app.post<{
 });
 
 app.get("/admin/overview", async (request, reply) => {
-  const adminKey = process.env.ADMIN_API_KEY?.trim();
-  if (adminKey && request.headers["x-admin-key"] !== adminKey) {
-    return reply.code(403).send({ error: "Admin authorization required" });
-  }
-  const [quality, reports, queries] = await Promise.all([
+  if (!requireAdmin(request, reply)) return;
+  const [quality, reports, pendingReviews, queries, auditLogs] = await Promise.all([
     pool.query(`
       SELECT
         COUNT(*)::int AS "totalPhones",
         COUNT(*) FILTER (WHERE price_inr IS NULL)::int AS "missingPriceInr",
         COUNT(*) FILTER (WHERE NULLIF(attributes->>'photo_url', '') IS NULL)::int AS "missingPhoto",
         COUNT(*) FILTER (WHERE network_5g_status = 'unknown')::int AS "unknown5g",
-        COUNT(*) FILTER (WHERE manufacturer_url IS NULL)::int AS "missingManufacturerUrl"
+        COUNT(*) FILTER (WHERE manufacturer_url IS NULL)::int AS "missingManufacturerUrl",
+        (SELECT COUNT(DISTINCT phone_slug)::int FROM specification_verifications
+         WHERE verification_status IN ('officially_verified', 'independently_verified', 'multiple_sources')) AS "verifiedPhones"
       FROM phones WHERE source_phone_id IS NOT NULL
     `),
     pool.query(`
       SELECT id, phone_slug AS "phoneSlug", field_name AS "fieldName", reported_issue AS "reportedIssue",
-             status, to_char(created_at, 'YYYY-MM-DD') AS "createdAt"
-      FROM correction_reports ORDER BY created_at DESC LIMIT 20
+             suggested_value AS "suggestedValue", status, to_char(created_at, 'YYYY-MM-DD') AS "createdAt"
+      FROM correction_reports ORDER BY created_at DESC LIMIT 30
+    `),
+    pool.query(`
+      SELECT id, phone_slug AS "phoneSlug", author_label AS "authorLabel", title, body,
+             overall, status, to_char(created_at, 'YYYY-MM-DD') AS "createdAt"
+      FROM phone_reviews WHERE status = 'pending' ORDER BY created_at DESC LIMIT 30
     `),
     pool.query(`
       SELECT query, search_count AS "searchCount"
       FROM search_queries ORDER BY search_count DESC LIMIT 15
     `),
+    pool.query(`
+      SELECT id, actor_email AS "actorEmail", actor_role AS "actorRole", action,
+             target_type AS "targetType", target_id AS "targetId",
+             to_char(created_at, 'YYYY-MM-DD HH24:MI') AS "createdAt"
+      FROM admin_audit_log ORDER BY created_at DESC LIMIT 25
+    `),
   ]);
   return {
     dataQuality: quality.rows[0],
     recentReports: reports.rows,
+    pendingReviews: pendingReviews.rows,
     topSearches: queries.rows,
+    auditLogs: auditLogs.rows,
   };
+});
+
+app.patch<{ Params: { id: string }; Body: { status?: "open" | "resolved" | "dismissed" } }>(
+  "/admin/reports/:id",
+  async (request, reply) => {
+    if (!requireAdmin(request, reply, new Set(["administrator", "editor", "moderator"]))) return;
+    const status = request.body?.status;
+    if (!status || !["open", "resolved", "dismissed"].includes(status)) {
+      return reply.code(400).send({ error: "Invalid report status" });
+    }
+    const res = await pool.query(
+      "UPDATE correction_reports SET status = $1 WHERE id = $2 RETURNING id, status",
+      [status, request.params.id],
+    );
+    if (!res.rowCount) return reply.code(404).send({ error: "Report not found" });
+    await logAdminAction(request, `report_${status}`, "correction_report", request.params.id, { status });
+    return res.rows[0];
+  },
+);
+
+app.patch<{ Params: { id: string }; Body: { status?: "published" | "pending" | "rejected" } }>(
+  "/admin/reviews/:id",
+  async (request, reply) => {
+    if (!requireAdmin(request, reply, new Set(["administrator", "moderator"]))) return;
+    const status = request.body?.status;
+    if (!status || !["published", "pending", "rejected"].includes(status)) {
+      return reply.code(400).send({ error: "Invalid review status" });
+    }
+    const res = await pool.query(
+      "UPDATE phone_reviews SET status = $1 WHERE id = $2 RETURNING id, status",
+      [status, request.params.id],
+    );
+    if (!res.rowCount) return reply.code(404).send({ error: "Review not found" });
+    await logAdminAction(request, `review_${status}`, "phone_review", request.params.id, { status });
+    return res.rows[0];
+  },
+);
+
+app.post<{
+  Body: {
+    phoneSlug?: string;
+    fieldName?: string;
+    verificationStatus?: string;
+    evidenceUrl?: string;
+    notes?: string;
+  };
+}>("/admin/verifications", async (request, reply) => {
+  if (!requireAdmin(request, reply, new Set(["administrator", "editor"]))) return;
+  const b = request.body ?? {};
+  const allowed = new Set([
+    "officially_verified",
+    "independently_verified",
+    "multiple_sources",
+    "source_reported",
+    "conflicting",
+    "unverified",
+  ]);
+  if (!b.phoneSlug || !b.fieldName || !b.verificationStatus || !allowed.has(b.verificationStatus)) {
+    return reply.code(400).send({ error: "Invalid verification payload" });
+  }
+  const res = await pool.query(
+    `INSERT INTO specification_verifications (phone_slug, field_name, verification_status, evidence_url, verified_at, verification_notes)
+     VALUES ($1, $2, $3, $4, now(), $5)
+     ON CONFLICT (phone_slug, field_name) DO UPDATE SET
+       verification_status = EXCLUDED.verification_status,
+       evidence_url = EXCLUDED.evidence_url,
+       verified_at = now(),
+       verification_notes = EXCLUDED.verification_notes
+     RETURNING id, phone_slug AS "phoneSlug", field_name AS "fieldName", verification_status AS "verificationStatus"`,
+    [b.phoneSlug, b.fieldName, b.verificationStatus, b.evidenceUrl ?? null, b.notes ?? null],
+  );
+  await logAdminAction(request, "upsert_verification", "phone", b.phoneSlug, {
+    fieldName: b.fieldName,
+    verificationStatus: b.verificationStatus,
+  });
+  return res.rows[0];
 });
 
 app.post<{ Body: { question?: string } }>("/ai/ask", async (request, reply) => {

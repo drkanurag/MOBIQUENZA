@@ -101,7 +101,7 @@ export function HomePage() {
                 </div>
                 <div className="stat-item">
                   <strong className="tabular">{statistics ? statistics.phones5gSupported.toLocaleString() : "—"}</strong>
-                  <span>Verified 5G models</span>
+                  <span>Models listed with 5G support</span>
                 </div>
               </div>
             </motion.div>
@@ -213,7 +213,7 @@ export function HomePage() {
             <Link to="/phones?network5g=true&compact=true" className="bento-tile">
               <Wifi size={20} style={{ color: "var(--accent)" }} />
               <strong>Compact 5G Phones</strong>
-              <span>6.35-inch or smaller with verified 5G</span>
+              <span>6.35-inch or smaller listed with 5G support</span>
             </Link>
           </div>
         </div>

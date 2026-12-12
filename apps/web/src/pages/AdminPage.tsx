@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getAdminOverview, getOfferAnalytics } from "../api.js";
+import { getAdminOverview, getOfferAnalytics, updateReportStatus, updateReviewStatus } from "../api.js";
 import { useAppState } from "../context/AppStateContext.js";
 
 export function AdminPage() {
@@ -41,7 +41,7 @@ export function AdminPage() {
           <div className="bento-tile"><strong>Total Phones</strong><span className="tabular">{statistics.totalPhones.toLocaleString()}</span></div>
           <div className="bento-tile"><strong>Total Brands</strong><span className="tabular">{statistics.totalBrands}</span></div>
           <div className="bento-tile"><strong>Specifications</strong><span className="tabular">{statistics.specificationCount.toLocaleString()}</span></div>
-          <div className="bento-tile"><strong>Verified 5G Models</strong><span className="tabular">{statistics.phones5gSupported.toLocaleString()}</span></div>
+          <div className="bento-tile"><strong>Models Listed With 5G</strong><span className="tabular">{statistics.phones5gSupported.toLocaleString()}</span></div>
         </div>
       )}
 
@@ -96,13 +96,91 @@ export function AdminPage() {
                   {overview.recentReports.map((r) => (
                     <tr key={r.id}>
                       <th>{r.phoneSlug} · {r.fieldName}</th>
-                      <td>{r.reportedIssue} ({r.status}, {r.createdAt})</td>
+                      <td>
+                        <div>{r.reportedIssue} ({r.status}, {r.createdAt})</div>
+                        {r.status === "open" && (
+                          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ padding: "4px 10px", fontSize: 12 }}
+                              onClick={() => void updateReportStatus(r.id, "resolved", adminKey || undefined).then(load)}
+                            >
+                              Resolve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: "4px 10px", fontSize: 12 }}
+                              onClick={() => void updateReportStatus(r.id, "dismissed", adminKey || undefined).then(load)}
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
           </section>
+
+          {overview.pendingReviews && (
+            <section className="surface-card">
+              <h2 style={{ marginTop: 0 }}>Pending Review Moderation ({overview.pendingReviews.length})</h2>
+              {overview.pendingReviews.length === 0 ? (
+                <p style={{ color: "var(--text-secondary)" }}>No pending customer reviews.</p>
+              ) : (
+                <table className="spec-table">
+                  <tbody>
+                    {overview.pendingReviews.map((rev) => (
+                      <tr key={rev.id}>
+                        <th>{rev.phoneSlug} · {rev.authorLabel}</th>
+                        <td>
+                          <strong>{rev.title}</strong> ({rev.overall}/5) — {rev.body}
+                          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ padding: "4px 10px", fontSize: 12 }}
+                              onClick={() => void updateReviewStatus(rev.id, "published", adminKey || undefined).then(load)}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: "4px 10px", fontSize: 12 }}
+                              onClick={() => void updateReviewStatus(rev.id, "rejected", adminKey || undefined).then(load)}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          )}
+
+          {overview.auditLogs && overview.auditLogs.length > 0 && (
+            <section className="surface-card">
+              <h2 style={{ marginTop: 0 }}>Recent Admin Audit Log</h2>
+              <table className="spec-table">
+                <tbody>
+                  {overview.auditLogs.map((log) => (
+                    <tr key={log.id}>
+                      <th>{log.action} · {log.targetType}:{log.targetId}</th>
+                      <td>{log.actorEmail} ({log.actorRole}) · {log.createdAt}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </>
       )}
     </div>

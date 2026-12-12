@@ -42,6 +42,8 @@ import {
 } from "../api.js";
 import { useAppState } from "../context/AppStateContext.js";
 import { PhoneCard } from "../components/phones/PhoneCard.js";
+import { AnimatePresence, motion } from "motion/react";
+import { AnimatedTabs } from "../components/motion/MotionPrimitives.js";
 import {
   formatPriceInr,
   formatRevealDate,
@@ -84,10 +86,12 @@ export function PhoneDetailPage() {
   const [reviewRating, setReviewRating] = useState(5);
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     setError("");
-    getPhone(slug)
+    getPhone(slug, controller.signal)
       .then((data) => {
+        if (controller.signal.aborted) return;
         setPhone(data);
         setPhotoMode(data.rearPhotoUrl ? "rear" : "product");
         recordRecentlyViewed({
@@ -103,16 +107,23 @@ export function PhoneDetailPage() {
         });
         document.title = `${data.brand} ${data.model} — Specs & Price | MOBIQUENZA`;
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Phone not found"))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Phone not found");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [slug]);
 
   useEffect(() => {
     if (!phone) return;
+    const controller = new AbortController();
     getRetailerLinks(`${phone.brand} ${phone.model}`).then(setRetailerLinks).catch(() => undefined);
-    getPhoneOffers(phone.slug).then((r) => setOffers(r.items)).catch(() => undefined);
+    getPhoneOffers(phone.slug, controller.signal).then((r) => setOffers(r.items)).catch(() => undefined);
     getAccessoryCompatibility(phone.slug).then((r) => setAccessories(r.items)).catch(() => undefined);
-    getSimilarPhones(phone.slug).then((r) => setSimilar(r.items)).catch(() => undefined);
+    getSimilarPhones(phone.slug, controller.signal).then((r) => setSimilar(r.items)).catch(() => undefined);
     getPhoneReviews(phone.slug).then((r) => setReviews(r.items)).catch(() => undefined);
   }, [phone?.slug]);
 
@@ -171,7 +182,7 @@ export function PhoneDetailPage() {
       showToast("Enter a valid target price in INR (>= 1000).");
       return;
     }
-    await createPriceAlert(session.token, phone!.slug, target);
+    await createPriceAlert(phone!.slug, target);
     setAlertPrice("");
     showToast(`Price alert set for ${formatPriceInr(target)}`);
   }
@@ -222,11 +233,23 @@ export function PhoneDetailPage() {
 
       <section className="product-hero">
         <div className="product-gallery">
-          {activeImg ? (
-            <img src={activeImg} alt={`${phone.brand} ${phone.model}`} referrerPolicy="no-referrer" />
-          ) : (
-            <div style={{ color: "var(--text-secondary)" }}>No product photograph available</div>
-          )}
+          <AnimatePresence initial={false} mode="wait">
+            {activeImg ? (
+              <motion.img
+                key={`${phone.slug}-${photoMode}`}
+                layoutId={`product-image-${phone.slug}`}
+                src={activeImg}
+                alt={`${phone.brand} ${phone.model}`}
+                referrerPolicy="no-referrer"
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.99 }}
+                transition={{ duration: 0.18 }}
+              />
+            ) : (
+              <div style={{ color: "var(--text-secondary)" }}>No product photograph available</div>
+            )}
+          </AnimatePresence>
           {phone.rearPhotoUrl && phone.photoUrl && (
             <div className="segmented">
               <button type="button" className={photoMode === "rear" ? "is-active" : ""} onClick={() => setPhotoMode("rear")}>
@@ -310,21 +333,20 @@ export function PhoneDetailPage() {
       )}
 
       {/* Sticky Product Tabs */}
-      <div className="tabs-bar" role="tablist">
-        {(
-          [
-            ["overview", "Overview"],
-            ["specifications", `Specifications (${phone.detailedSpecifications.length})`],
-            ["prices", "Prices & History"],
-            ["reviews", `Reviews (${reviews.length})`],
-            ["accessories", `Accessories (${accessories.length})`],
-            ["alternatives", "Similar Phones"],
-          ] as Array<[DetailTab, string]>
-        ).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`tab-btn ${tab === id ? "is-active" : ""}`} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
+      <div className="tabs-bar" style={{ padding: "8px 0" }}>
+        <AnimatedTabs
+          groupId={`phone-detail-${phone.slug}`}
+          active={tab}
+          onChange={setTab}
+          items={[
+            { id: "overview", label: "Overview" },
+            { id: "specifications", label: `Specifications (${phone.detailedSpecifications.length})` },
+            { id: "prices", label: "Prices & History" },
+            { id: "reviews", label: `Reviews (${reviews.length})` },
+            { id: "accessories", label: `Accessories (${accessories.length})` },
+            { id: "alternatives", label: "Similar Phones" },
+          ]}
+        />
       </div>
 
       {tab === "overview" && (
