@@ -5,6 +5,7 @@ import { Battery, Cpu, GitCompare, Heart, Monitor, Smartphone, Wifi } from "luci
 import type { Phone } from "@mobiquenza/contracts";
 import { useAppState } from "../../context/AppStateContext.js";
 import { formatRevealDate, phoneDisplayPrice, priceTypeLabel } from "../../utils/format.js";
+import { ProductImage } from "../motion/MotionPrimitives.js";
 
 export type CardViewMode = "detailed" | "compact" | "list";
 
@@ -59,12 +60,11 @@ export function PhoneCard({
         </div>
 
         {activeUrl ? (
-          <img
-            src={activeUrl}
-            alt={`${phone.brand} ${phone.model}`}
+          <ProductImage
+            slug={phone.slug}
+            imageUrl={activeUrl}
+            name={`${phone.brand} ${phone.model}`}
             className="phone-image"
-            loading="lazy"
-            referrerPolicy="no-referrer"
             onError={() => setImgAttempt((n) => n + 1)}
           />
         ) : (
