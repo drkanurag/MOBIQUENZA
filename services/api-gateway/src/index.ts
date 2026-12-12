@@ -74,7 +74,14 @@ app.all("/api/*", async (request, reply) => {
     return reply.code(404).send({ error: "API route not found" });
   }
 
-  const suffix = [route.prefix, ...pathParts].filter(Boolean).join("/");
+  // Every backend exposes its health endpoint at /health, outside its API prefix.
+  const isHealthCheck =
+    (request.method === "GET" || request.method === "HEAD") &&
+    pathParts.length === 1 &&
+    pathParts[0] === "health";
+  const suffix = isHealthCheck
+    ? "health"
+    : [route.prefix, ...pathParts].filter(Boolean).join("/");
   const query = queryIndex >= 0 ? request.url.slice(queryIndex) : "";
   const target = `${route.url}/${suffix}${query}`;
   const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== undefined;

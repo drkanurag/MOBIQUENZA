@@ -3,6 +3,40 @@ import test from "node:test";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:8080";
 
+test("gateway routes every backend health check outside service prefixes", async () => {
+  for (const [route, service] of [
+    ["catalog", "catalog"],
+    ["news", "news"],
+    ["auth", "identity"],
+    ["offers", "offers"],
+  ] as const) {
+    const response = await fetch(`${BASE_URL}/api/${route}/health`);
+    assert.equal(response.status, 200, `${route} health`);
+    const body = await response.json() as { status: string; service: string };
+    assert.equal(body.status, "ok");
+    assert.equal(body.service, service);
+    const head = await fetch(`${BASE_URL}/api/${route}/health`, { method: "HEAD" });
+    assert.equal(head.status, 200, `${route} HEAD health`);
+  }
+});
+
+test("gateway preserves normal API prefixes, query parameters and unknown service errors", async () => {
+  const articles = await fetch(`${BASE_URL}/api/news/articles?page=1&pageSize=3`);
+  assert.equal(articles.status, 200);
+  const result = await articles.json() as { page: number; pageSize: number };
+  assert.equal(result.page, 1);
+  assert.equal(result.pageSize, 3);
+
+  const account = await fetch(`${BASE_URL}/api/auth/me`);
+  assert.equal(account.status, 401);
+
+  const offers = await fetch(`${BASE_URL}/api/offers?q=smartphone`);
+  assert.equal(offers.status, 200);
+
+  const unknown = await fetch(`${BASE_URL}/api/not-a-service/health`);
+  assert.equal(unknown.status, 404);
+});
+
 test("catalog statistics, normalized 5G/NFC filters, negative filters, and sitemap work against live PostgreSQL", async () => {
   const statsRes = await fetch(`${BASE_URL}/api/catalog/statistics`);
   assert.equal(statsRes.status, 200);

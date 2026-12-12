@@ -33,11 +33,18 @@ jobs:
         run: docker compose --env-file .env.example config -q
       - name: Start isolated test environment
         run: docker compose -p mobiquenza-ci --env-file .env.example up -d --build --wait
-      - name: Verify application health & integration tests
+      - name: Verify application health
         run: |
-          curl --fail http://localhost:8080/api/catalog/health
-          curl --fail http://localhost:8080/api/news/health
-          npm run test:integration
+          for service in catalog news auth offers; do
+            curl --fail --silent --show-error --retry 3 --retry-connrefused --max-time 15 "http://localhost:8080/api/$service/health"
+            echo
+          done
+      - name: Run integration tests
+        run: npm run test:integration
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end tests
+        run: npm run test:e2e
       - name: Collect failure logs
         if: failure()
         run: docker compose -p mobiquenza-ci --env-file .env.example logs --no-color
