@@ -1,6 +1,37 @@
-import Fastify from "fastify";
+import { timingSafeEqual } from "node:crypto";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { Pool } from "pg";
-import { evaluatePricePosition } from "./pricing.js";
+import { evaluatePricePosition, evaluatePurchaseTiming } from "./pricing.js";
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function requireOffersAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
+  const configured = process.env.ADMIN_API_KEY?.trim();
+  const providedKey = request.headers["x-admin-key"];
+  const keyOk = Boolean(configured && typeof providedKey === "string" && safeEqual(providedKey, configured));
+
+  const internalSecret = process.env.INTERNAL_SERVICE_SECRET?.trim();
+  const providedInternal = request.headers["x-internal-secret"];
+  const internalOk = !internalSecret || (typeof providedInternal === "string" && safeEqual(providedInternal, internalSecret));
+  const role = request.headers["x-user-role"];
+  const userId = request.headers["x-user-id"];
+  const roleOk =
+    internalOk &&
+    typeof userId === "string" &&
+    userId.length > 0 &&
+    (role === "administrator" || role === "editor");
+
+  if (!keyOk && !roleOk) {
+    reply.code(403).send({ error: "Administrator authorization required" });
+    return false;
+  }
+  reply.header("Cache-Control", "no-store");
+  return true;
+}
 
 const app = Fastify({ logger: true });
 const pool = process.env.DATABASE_URL
@@ -143,20 +174,50 @@ app.get<{ Params: { slug: string }; Querystring: { days?: string; variantKey?: s
   },
 );
 
-app.get<{ Params: { slug: string }; Querystring: { currentPriceInr?: string } }>(
+app.get<{ Params: { slug: string }; Querystring: { variantKey?: string; currentPriceInr?: string } }>(
   "/offers/price-position/:slug",
   async (request) => {
-    const res = await pool.query<{ priceInr: number }>(
-      `SELECT price_inr AS "priceInr" FROM price_history WHERE phone_slug = $1 ORDER BY recorded_at DESC LIMIT 180`,
-      [request.params.slug],
+    const values: unknown[] = [request.params.slug];
+    const variantClause = request.query.variantKey ? ` AND variant_key = $${values.push(request.query.variantKey)}` : "";
+    const [histRes, offerRes] = await Promise.all([
+      pool.query<{ priceInr: number; recordedAt: Date }>(
+        `SELECT price_inr AS "priceInr", recorded_at AS "recordedAt"
+         FROM price_history
+         WHERE phone_slug = $1${variantClause}
+         ORDER BY recorded_at DESC LIMIT 180`,
+        values,
+      ),
+      pool.query<{ priceInr: number | null; verifiedAt: Date | null }>(
+        `SELECT price_inr AS "priceInr", verified_at AS "verifiedAt"
+         FROM retailer_offers
+         WHERE phone_slug = $1${variantClause} AND price_inr IS NOT NULL
+         ORDER BY price_inr ASC LIMIT 1`,
+        values,
+      ),
+    ]);
+    const historyPrices = histRes.rows.map((r) => r.priceInr);
+    const oldest = histRes.rows[histRes.rows.length - 1]?.recordedAt;
+    const newest = histRes.rows[0]?.recordedAt;
+    const observedDays =
+      oldest && newest ? Math.max(0, Math.round((newest.getTime() - oldest.getTime()) / 86_400_000)) : 0;
+    const freshOffer = offerRes.rows[0];
+    const currentOfferFresh = Boolean(
+      freshOffer?.verifiedAt && Date.now() - freshOffer.verifiedAt.getTime() <= 48 * 3_600_000,
     );
-    const historyPrices = res.rows.map((r) => r.priceInr);
-    const current = request.query.currentPriceInr ? Number(request.query.currentPriceInr) : (historyPrices[0] ?? null);
-    return evaluatePricePosition(Number.isFinite(current) ? current : null, historyPrices);
+    const current = freshOffer?.priceInr ?? (request.query.currentPriceInr ? Number(request.query.currentPriceInr) : null);
+    const timing = evaluatePurchaseTiming({
+      currentPrice: Number.isFinite(current) ? current : null,
+      historicalPrices: historyPrices,
+      observedDays,
+      currentOfferFresh,
+    });
+    const legacy = evaluatePricePosition(Number.isFinite(current) ? current : null, historyPrices);
+    return { ...legacy, timing };
   },
 );
 
-app.get("/offers/analytics", async () => {
+app.get("/offers/analytics", async (request, reply) => {
+  if (!requireOffersAdmin(request, reply)) return;
   const result = await pool.query<{ retailer: string; clicks: string }>(
     `SELECT retailer, COUNT(*)::text AS clicks
      FROM outbound_clicks

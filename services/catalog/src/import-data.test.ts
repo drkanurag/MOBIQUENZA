@@ -45,6 +45,9 @@ test("catalog refresh preserves customer reviews, slugs, and never deletes phone
   const mockClient = {
     async query(sql: string) {
       executedSql.push(sql);
+      if (sql.includes("pg_try_advisory_lock")) {
+        return { rows: [{ locked: true }], rowCount: 1 };
+      }
       if (sql.includes("SELECT source_phone_id, slug FROM phones")) {
         return {
           rows: [{ source_phone_id: "samsung_galaxy_s24_ultra_5g_2024", slug: existingSlug }],

@@ -3,15 +3,28 @@ import Fastify from "fastify";
 
 const app = Fastify({ logger: true, trustProxy: true });
 
-const allowedOrigins = process.env.WEB_ORIGIN
-  ?.split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = new Set(
+  (process.env.WEB_ORIGIN ?? "http://localhost:5173,http://localhost:8080")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
 
 await app.register(cors, {
-  origin: allowedOrigins?.length ? allowedOrigins : ["http://localhost:5173"],
+  origin: [...allowedOrigins],
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   credentials: true,
+});
+
+const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
+
+app.addHook("preHandler", async (request, reply) => {
+  if (safeMethods.has(request.method)) return;
+  if (!request.headers.cookie) return;
+  const origin = request.headers.origin;
+  if (typeof origin !== "string" || !allowedOrigins.has(origin)) {
+    return reply.code(403).send({ error: "Untrusted request origin" });
+  }
 });
 
 app.get("/health", async () => ({ status: "ok", service: "api-gateway" }));
@@ -61,7 +74,14 @@ app.all("/api/*", async (request, reply) => {
     return reply.code(404).send({ error: "API route not found" });
   }
 
-  const suffix = [route.prefix, ...pathParts].filter(Boolean).join("/");
+  // Every backend exposes its health endpoint at /health, outside its API prefix.
+  const isHealthCheck =
+    (request.method === "GET" || request.method === "HEAD") &&
+    pathParts.length === 1 &&
+    pathParts[0] === "health";
+  const suffix = isHealthCheck
+    ? "health"
+    : [route.prefix, ...pathParts].filter(Boolean).join("/");
   const query = queryIndex >= 0 ? request.url.slice(queryIndex) : "";
   const target = `${route.url}/${suffix}${query}`;
   const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== undefined;
@@ -70,6 +90,7 @@ app.all("/api/*", async (request, reply) => {
   const authHeader = typeof request.headers.authorization === "string" ? request.headers.authorization : undefined;
   const adminKeyHeader = typeof request.headers["x-admin-key"] === "string" ? request.headers["x-admin-key"] : undefined;
 
+  const internalSecret = process.env.INTERNAL_SERVICE_SECRET?.trim();
   const verifiedUserHeaders =
     service !== "auth" && (cookieHeader || authHeader)
       ? await resolveSessionHeaders(cookieHeader, authHeader, identityUrl)
@@ -85,6 +106,7 @@ app.all("/api/*", async (request, reply) => {
         ...(cookieHeader ? { cookie: cookieHeader } : {}),
         ...(authHeader ? { authorization: authHeader } : {}),
         ...(adminKeyHeader ? { "x-admin-key": adminKeyHeader } : {}),
+        ...(internalSecret ? { "x-internal-secret": internalSecret } : {}),
         ...verifiedUserHeaders,
         "x-request-id": request.id,
       },

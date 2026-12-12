@@ -22,6 +22,7 @@ services:
       IDENTITY_URL: http://identity:4002
       OFFERS_URL: http://offers:4003
       NEWS_URL: http://news:4004
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-}
     depends_on:
       catalog:
         condition: service_healthy
@@ -53,6 +54,9 @@ services:
       PGDATABASE: catalog
       PGUSER: catalog
       PGPASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD in .env}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-}
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
     depends_on:
       catalog-db:
         condition: service_healthy
@@ -105,6 +109,8 @@ services:
       PGUSER: offers
       PGPASSWORD: ${OFFERS_DB_PASSWORD:?Set OFFERS_DB_PASSWORD in .env}
       AMAZON_AFFILIATE_TAG: ${AMAZON_AFFILIATE_TAG:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-}
     depends_on:
       offers-db:
         condition: service_healthy
@@ -176,6 +182,7 @@ services:
       PGUSER: news
       PGPASSWORD: ${NEWS_DB_PASSWORD:?Set NEWS_DB_PASSWORD in .env}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-}
     depends_on:
       news-db:
         condition: service_healthy
@@ -185,7 +192,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    networks: [backend]
+    networks: [backend, external-egress]
     read_only: true
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -215,3 +222,5 @@ networks:
   frontend:
   backend:
     internal: true
+  external-egress:
+    driver: bridge

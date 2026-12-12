@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Bookmark, ExternalLink, Newspaper, Search, ShieldCheck } from "lucide-react";
 import type { NewsArticle } from "@mobiquenza/contracts";
 import {
@@ -11,18 +11,26 @@ import {
 } from "../api.js";
 import { useAppState } from "../context/AppStateContext.js";
 import { AnimatedTabs } from "../components/motion/MotionPrimitives.js";
+import { getGuestNewsBookmarks, toggleGuestNewsBookmark } from "../utils/guestNews.js";
 
 export function NewsPage() {
-  const { session, setAuthOpen, showToast } = useAppState();
+  const { category: routeCategory } = useParams<{ category?: string }>();
+  const { session, showToast } = useAppState();
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [categories, setCategories] = useState<Array<{ id: string; label: string; count: number }>>([]);
   const [sources, setSources] = useState<
     Array<{ id: number; name: string; websiteUrl: string; providerType: string; rightsApproved: boolean; enabled: boolean }>
   >([]);
-  const [activeCategory, setActiveCategory] = useState("all");
+  const [activeCategory, setActiveCategory] = useState(routeCategory ?? "all");
   const [q, setQ] = useState("");
-  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
+  const [savedSlugs, setSavedSlugs] = useState<string[]>(() => getGuestNewsBookmarks());
+  const [nextCursor, setNextCursor] = useState<{ publishedAt: string; id: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    if (routeCategory) setActiveCategory(routeCategory);
+  }, [routeCategory]);
 
   useEffect(() => {
     document.title = "MOBIQUENZA Pulse — Tech & Smartphone News";
@@ -39,16 +47,22 @@ export function NewsPage() {
     getNewsArticles({
       category: activeCategory === "all" ? undefined : activeCategory,
       q: q.trim() || undefined,
-      pageSize: 18,
+      pageSize: 12,
     })
-      .then((res) => setArticles(res.items))
-      .catch(() => setArticles([]))
+      .then((res) => {
+        setArticles(res.items);
+        setNextCursor(res.nextCursor ?? null);
+      })
+      .catch(() => {
+        setArticles([]);
+        setNextCursor(null);
+      })
       .finally(() => setLoading(false));
   }, [activeCategory, q]);
 
   useEffect(() => {
     if (!session) {
-      setSavedSlugs([]);
+      setSavedSlugs(getGuestNewsBookmarks());
       return;
     }
     getSavedNewsSlugs().then((r) => setSavedSlugs(r.items)).catch(() => undefined);
@@ -56,7 +70,9 @@ export function NewsPage() {
 
   async function handleSave(slug: string) {
     if (!session) {
-      setAuthOpen(true);
+      const updated = toggleGuestNewsBookmark(slug);
+      setSavedSlugs(updated);
+      showToast(updated.includes(slug) ? "Saved locally in your browser" : "Removed from local bookmarks");
       return;
     }
     const save = !savedSlugs.includes(slug);
@@ -65,7 +81,30 @@ export function NewsPage() {
     showToast(save ? "Article saved to your reading list" : "Removed from reading list");
   }
 
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await getNewsArticles({
+        category: activeCategory === "all" ? undefined : activeCategory,
+        q: q.trim() || undefined,
+        cursorPublishedAt: nextCursor.publishedAt,
+        cursorId: nextCursor.id,
+        pageSize: 12,
+      });
+      setArticles((curr) => {
+        const seen = new Set(curr.map((a) => a.id));
+        return [...curr, ...res.items.filter((a) => !seen.has(a.id))];
+      });
+      setNextCursor(res.nextCursor ?? null);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   const approvedCount = sources.filter((s) => s.rightsApproved && s.enabled).length;
+  const featured = articles[0];
+  const rest = articles.slice(1);
 
   return (
     <div className="container page-section">
@@ -99,7 +138,7 @@ export function NewsPage() {
           onChange={setActiveCategory}
           items={[
             { id: "all", label: "All Stories" },
-            ...categories.slice(0, 8).map((c) => ({ id: c.id, label: c.count > 0 ? `${c.label} (${c.count})` : c.label })),
+            ...categories.slice(0, 9).map((c) => ({ id: c.id, label: c.count > 0 ? `${c.label} (${c.count})` : c.label })),
           ]}
         />
       </div>
@@ -110,50 +149,83 @@ export function NewsPage() {
             <div key={i} className="skeleton" style={{ height: 220 }} />
           ))}
         </div>
-      ) : articles.length > 0 ? (
-        <div className="home-bento">
-          {articles.map((article, idx) => (
-            <article
-              key={article.id}
-              className={`surface-card ${idx === 0 ? "bento-feature" : idx === 1 ? "bento-secondary" : "bento-small"}`}
-              style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}
-            >
-              <div>
-                {article.imageUrl && (
-                  <img
-                    src={article.imageUrl}
-                    alt={article.title}
-                    style={{ width: "100%", height: idx === 0 ? 220 : 150, objectFit: "cover", borderRadius: 12, marginBottom: 12 }}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                )}
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
-                  <span className="pill">{article.sourceName}</span>
-                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                    {new Date(article.publishedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
-                  </span>
-                </div>
-                <h2 style={{ margin: "0 0 8px", fontSize: idx === 0 ? 22 : 17, lineHeight: 1.3 }}>
-                  <a href={article.canonicalUrl} target="_blank" rel="noreferrer">
-                    {article.title}
+      ) : articles.length > 0 && featured ? (
+        <>
+          <div className="editorial-grid" style={{ marginBottom: 24 }}>
+            {featured.imageUrl ? (
+              <article className="editorial-feature">
+                <img src={featured.imageUrl} alt={featured.title} className="editorial-feature-image" referrerPolicy="no-referrer" />
+                <div className="editorial-feature-overlay" />
+                <div className="editorial-feature-content">
+                  <span className="pill" style={{ alignSelf: "flex-start", marginBottom: 10 }}>{featured.sourceName}</span>
+                  <h2 style={{ margin: "0 0 8px", fontSize: "clamp(22px, 2.5vw, 30px)" }}>
+                    <a href={featured.canonicalUrl} target="_blank" rel="noreferrer">{featured.title}</a>
+                  </h2>
+                  {featured.excerpt && <p style={{ margin: "0 0 12px", opacity: 0.9 }}>{featured.excerpt}</p>}
+                  <a href={featured.canonicalUrl} target="_blank" rel="noreferrer" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+                    Read at {featured.sourceName} <ExternalLink size={13} />
                   </a>
-                </h2>
-                {article.excerpt && (
-                  <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14, lineHeight: 1.55 }}>
-                    {article.excerpt}
-                  </p>
-                )}
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {article.relatedPhoneSlugs.slice(0, 2).map((slug) => (
-                    <Link key={slug} to={`/phones/${slug}`} className="pill" style={{ color: "var(--brand)" }}>
-                      {slug}
-                    </Link>
-                  ))}
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+              </article>
+            ) : (
+              <article className="surface-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                <div>
+                  <span className="pill" style={{ marginBottom: 10 }}>{featured.sourceName}</span>
+                  <h2 style={{ margin: "0 0 8px", fontSize: 24 }}>
+                    <a href={featured.canonicalUrl} target="_blank" rel="noreferrer">{featured.title}</a>
+                  </h2>
+                  {featured.excerpt && <p className="body-copy">{featured.excerpt}</p>}
+                </div>
+                <a href={featured.canonicalUrl} target="_blank" rel="noreferrer" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+                  Read at {featured.sourceName} <ExternalLink size={13} />
+                </a>
+              </article>
+            )}
+
+            <div className="surface-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+              <h3 style={{ margin: 0 }}>Latest Headlines</h3>
+              {rest.slice(0, 4).map((item) => (
+                <div key={item.id} style={{ borderBottom: "1px solid var(--border)", paddingBottom: 10 }}>
+                  <div style={{ fontSize: 11.5, color: "var(--text-secondary)", marginBottom: 4 }}>
+                    {item.sourceName} · {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString("en-IN") : "Date unverified"}
+                  </div>
+                  <a href={item.canonicalUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 650, fontSize: 14 }}>
+                    {item.title}
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="home-bento">
+            {rest.slice(4).map((article) => (
+              <article
+                key={article.id}
+                className="surface-card bento-small"
+                style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}
+              >
+                <div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+                    <span className="pill">{article.sourceName}</span>
+                    <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                      {article.publishedAt ? new Date(article.publishedAt).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "Date unverified"}
+                    </span>
+                  </div>
+                  <h2 style={{ margin: "0 0 8px", fontSize: 17, lineHeight: 1.3 }}>
+                    <a href={article.canonicalUrl} target="_blank" rel="noreferrer">{article.title}</a>
+                  </h2>
+                  {article.excerpt && <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>{article.excerpt}</p>}
+                  {article.relatedPhoneSlugs.length > 0 && (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                      {article.relatedPhoneSlugs.slice(0, 2).map((slug) => (
+                        <Link key={slug} to={`/phones/${slug}`} className="pill" style={{ color: "var(--brand)" }}>
+                          {slug}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -167,10 +239,18 @@ export function NewsPage() {
                     Read at {article.sourceName} <ExternalLink size={12} />
                   </a>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+
+          {nextCursor && (
+            <div style={{ textAlign: "center", marginTop: 24 }}>
+              <button type="button" className="btn btn-secondary" onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore ? "Loading…" : "Load more stories"}
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="surface-card" style={{ padding: 28 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -182,13 +262,7 @@ export function NewsPage() {
           </p>
           <div className="bento-grid" style={{ marginTop: 16 }}>
             {sources.map((src) => (
-              <a
-                key={src.id}
-                href={src.websiteUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="bento-tile"
-              >
+              <a key={src.id} href={src.websiteUrl} target="_blank" rel="noreferrer" className="bento-tile">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <strong>{src.name}</strong>
                   <ExternalLink size={13} />

@@ -48,6 +48,9 @@ export function PhonesPage() {
   const esim = searchParams.get("esim") === "true";
   const headphoneJack = searchParams.get("headphoneJack") === "true";
   const wirelessCharging = searchParams.get("wirelessCharging") === "true";
+  const withoutNfc = searchParams.get("withoutNfc") === "true";
+  const withoutWirelessCharging = searchParams.get("withoutWirelessCharging") === "true";
+  const includeArchived = searchParams.get("includeArchived") === "true";
   const compact = searchParams.get("compact") === "true";
   const displayTech = searchParams.get("displayTech") === "amoled" ? "amoled" : undefined;
   const hasPhoto = searchParams.get("hasPhoto") === "true";
@@ -94,6 +97,9 @@ export function PhonesPage() {
         esim: esim || undefined,
         headphoneJack: headphoneJack || undefined,
         wirelessCharging: wirelessCharging || undefined,
+        withoutNfc: withoutNfc || undefined,
+        withoutWirelessCharging: withoutWirelessCharging || undefined,
+        includeArchived: includeArchived || undefined,
         compact: compact || undefined,
         displayTech,
         hasPhoto: hasPhoto || undefined,
@@ -209,10 +215,13 @@ export function PhonesPage() {
                   </button>
                 ))}
               </div>
-              <label className="check-row"><input type="checkbox" checked={network5g} onChange={(e) => updateParam("network5g", e.target.checked ? "true" : null)} /> Verified 5G supported</label>
+              <label className="check-row"><input type="checkbox" checked={network5g} onChange={(e) => updateParam("network5g", e.target.checked ? "true" : null)} /> Listed with 5G support</label>
               <label className="check-row"><input type="checkbox" checked={nfc} onChange={(e) => updateParam("nfc", e.target.checked ? "true" : null)} /> NFC</label>
+              <label className="check-row"><input type="checkbox" checked={withoutNfc} onChange={(e) => updateParam("withoutNfc", e.target.checked ? "true" : null)} /> Without NFC</label>
               <label className="check-row"><input type="checkbox" checked={esim} onChange={(e) => updateParam("esim", e.target.checked ? "true" : null)} /> eSIM support</label>
               <label className="check-row"><input type="checkbox" checked={headphoneJack} onChange={(e) => updateParam("headphoneJack", e.target.checked ? "true" : null)} /> 3.5mm headphone jack</label>
+              <label className="check-row"><input type="checkbox" checked={withoutWirelessCharging} onChange={(e) => updateParam("withoutWirelessCharging", e.target.checked ? "true" : null)} /> Without wireless charging</label>
+              <label className="check-row"><input type="checkbox" checked={includeArchived} onChange={(e) => updateParam("includeArchived", e.target.checked ? "true" : null)} /> Include historical archive</label>
             </div>
           </details>
 

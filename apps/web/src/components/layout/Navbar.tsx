@@ -1,14 +1,11 @@
 import { Link, NavLink } from "react-router-dom";
 import {
   Bot,
-  Compass,
   GitCompare,
   Heart,
   Languages,
   Moon,
   Search,
-  Smartphone,
-  Sparkles,
   Sun,
   User,
 } from "lucide-react";
@@ -134,29 +131,6 @@ export function Navbar() {
           </div>
         </div>
       </header>
-
-      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-        <NavLink to="/phones" className={({ isActive }) => (isActive ? "is-active" : "")}>
-          <Smartphone size={18} />
-          <span>Phones</span>
-        </NavLink>
-        <button type="button" onClick={() => setCommandOpen(true)}>
-          <Search size={18} />
-          <span>Search</span>
-        </button>
-        <NavLink to="/compare" className={({ isActive }) => (isActive ? "is-active" : "")}>
-          <GitCompare size={18} />
-          <span>Compare{compareItems.length > 0 ? ` (${compareItems.length})` : ""}</span>
-        </NavLink>
-        <NavLink to="/find-my-phone" className={({ isActive }) => (isActive ? "is-active" : "")}>
-          <Sparkles size={18} />
-          <span>Finder</span>
-        </NavLink>
-        <NavLink to="/account" className={({ isActive }) => (isActive ? "is-active" : "")}>
-          <Compass size={18} />
-          <span>Account</span>
-        </NavLink>
-      </nav>
     </>
   );
 }
